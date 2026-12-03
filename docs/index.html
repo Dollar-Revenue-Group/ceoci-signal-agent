@@ -280,7 +280,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <button type="button" data-kpi="r" title="Show signals that need a human check" aria-pressed="false" class="kpi"><span class="n" id="k-r">0</span><span class="k">Need a human check</span></button>
     <button type="button" data-kpi="x" title="Show rejected signals" aria-pressed="false" class="kpi"><span class="n" id="k-x">0</span><span class="k">Rejected by the agent</span></button>
     <button type="button" data-kpi="all" title="Show all signals" aria-pressed="false" class="kpi"><span class="n" id="k-all">0</span><span class="k">Signals found</span></button>
-    <button type="button" data-kpi="band" title="Show live signals with sourced revenue of $10M–$1,000M" aria-pressed="false" class="kpi"><span class="n" id="k-band">0</span><span class="k">Revenue sourced at $10M–$1,000M</span></button>
+    <button type="button" data-kpi="band" title="Show live signals with sourced revenue of $1M–$10M" aria-pressed="false" class="kpi"><span class="n" id="k-band">0</span><span class="k">Revenue sourced at $1M–$10M</span></button>
     <button type="button" data-kpi="new" title="Show live signals found in the last 7 days" aria-pressed="false" class="kpi"><span class="n" id="k-new">0</span><span class="k">Found in the last 7 days</span></button>
   </section>
   <section class="funnelwrap" id="funnel" aria-label="How the agent decides"></section>
@@ -290,7 +290,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
       <div class="tools">
         <div role="group" aria-label="Filter by status" id="chips" style="display:flex;gap:8px;flex-wrap:wrap"></div>
         <select class="sel" id="gtype" aria-label="Filter by goal type"></select>
-        <select class="sel" id="rband" aria-label="Filter by revenue"><option value="All">All revenue</option><option value="10-50">$10M–$50M</option><option value="50-200">$50M–$200M</option><option value="200-1000">$200M–$1,000M</option><option value="out">Outside $10M–$1,000M</option><option value="none">Revenue not found</option></select>
+        <select class="sel" id="rband" aria-label="Filter by revenue"><option value="All">All revenue</option><option value="1-5">$1M–$5M</option><option value="5-10">$5M–$10M</option><option value="out">Outside $1M–$10M</option><option value="none">Revenue not found</option></select>
         <input class="search" id="search" type="search" placeholder="Search company, CEO, goal, publication" aria-label="Search signals">
         <button type="button" class="btn dl" id="csvAll">Download all as CSV</button>
         <button type="button" class="btn dl ghostdl" id="csvView">CSV of this view</button>
@@ -309,7 +309,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
         <div class="step"><i>2</i><b>Read</b><span>Opens each source and keeps only ones under 48 months old with a numeric goal.</span></div>
         <div class="step"><i>3</i><b>AI extracts</b><span>Pulls the goal, the speaker and the exact sentence. Job cuts and one-off openings are dropped.</span></div>
         <div class="step"><i>4</i><b>Code checks</b><span>Quote must appear word for word, with the target number in it. Passed deadlines are rejected.</span></div>
-        <div class="step"><i>5</i><b>Company + CEO</b><span>Web search for size, ownership, CEO and a financial snapshot, each with a link; a size or revenue figure with no source link is thrown away. Public companies, subsidiaries, banks, insurers and funds, &lt;50 staff (franchisors too), non-US/Canada and revenue outside $10M–$1,000M are out.</span></div>
+        <div class="step"><i>5</i><b>Company + CEO</b><span>Web search for size, ownership, CEO and a financial snapshot, each with a link; a size or revenue figure with no source link is thrown away. Public companies, subsidiaries, banks, insurers and funds, non-US/Canada and revenue outside $1M–$10M are out. There is no minimum staff count.</span></div>
         <div class="step"><i>6</i><b>Score + write</b><span>Qualified at 60+. Challenge-style copy, a 3-slide PPT and an image card are built from checked facts only.</span></div>
       </div>
     </div>
@@ -321,7 +321,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
         <li><b>Jobs + investment</b> signals come from state incentive awards (grants, tax credits): the company publicly committed to a number of new jobs and dollars invested, usually by a set year, and many awards pay out only for jobs actually created.</li>
         <li>The agent also runs on its own every weekday (US Eastern): <b>6:00 AM</b> news and state awards, <b>6:30 AM</b> SEC Form D, <b>7:15 AM</b> franchise FDDs, <b>7:45 AM</b> audited P&amp;L, <b>8:00 AM</b> clean-up. The accuracy audit runs <b>Mondays at 9:00 AM</b>. Those runs add signals here but don't show in the run status.</li>
         <li><b>Review</b> means a person must check one thing first; the reason is listed on the signal. An employee count with no source counts as unknown, so it goes to Review.</li>
-        <li><b>Rules updated 4 Dec 2026:</b> revenue up to $1,000M (was $200M), sources up to 48 months old (was 12 months), franchisors with under 50 staff rejected, and no client case studies in the copy until CCI signs them off. Signals found before then were scored with the old rules and are not re-scored; use <b>Check article links</b> to score a news article again.</li>
+        <li><b>Rules updated 4 Dec 2026:</b> revenue band is now $1M–$10M (was $10M–$1,000M; anything over $10M is rejected), no minimum staff count (the 50+ employee rule is dropped, franchisors too), sources up to 48 months old (was 12 months), and no client case studies in the copy until CCI signs them off. Signals found before then were scored with the old rules and are not re-scored; use <b>Check article links</b> to score a news article again.</li>
         <li>Some sites block automated reading. Those signals are checked against the news snippet only, so open the article before sending.</li>
         <li>Each run uses OpenAI credit. A full news scan takes about 3–10 minutes.</li>
       </ul>
@@ -441,7 +441,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     const f = fin(r), rv = f && f.revenue;
     if (state.rband === "none") return !rv;
     if (!rv) return false;
-    if (state.rband === "out") return rv.high < 10 || rv.low > 1000;
+    if (state.rband === "out") return rv.high < 1 || rv.low > 10;
     const [lo, hi] = state.rband.split("-").map(Number);
     const m = (rv.low + rv.high) / 2;
     return m >= lo && m <= hi;
@@ -460,7 +460,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     const rv = f.revenue, em = f.employees, fu = f.funding;
     h += '<div class="fgrid">';
     h += rv ? '<div class="ftile"><p class="label">Annual revenue</p><p class="big">' + esc(rv.low === rv.high ? money(rv.low) : money(rv.low) + "–" + money(rv.high)) + '</p><p class="sub">' + (rv.year ? esc(rv.year) : "Year not stated") + '<span class="basis">' + esc(BASIS[rv.basis] || "Source") + "</span></p>" + (rv.quote ? '<p class="sub">“' + esc(rv.quote) + "”</p>" : "") + srcLink(rv.source_url) + "</div>"
-            : '<div class="ftile empty"><p class="label">Annual revenue</p><p class="big">No sourced figure found</p><p class="sub">Confirm it is $10M–$1,000M before outreach.</p></div>';
+            : '<div class="ftile empty"><p class="label">Annual revenue</p><p class="big">No sourced figure found</p><p class="sub">Confirm it is $1M–$10M before outreach.</p></div>';
     h += em ? '<div class="ftile"><p class="label">Employees</p><p class="big">' + Number(em.now).toLocaleString() + "</p>" + (em.prior ? '<p class="sub">Was ' + Number(em.prior).toLocaleString() + " in " + esc(em.prior_date) + (em.growth_pct != null ? " (" + (em.growth_pct >= 0 ? "+" : "") + em.growth_pct + "%)" : "") + "</p>" : '<p class="sub">No earlier headcount found</p>') + srcLink(em.source_url, "Now: " + hostName(em.source_url)) + (em.prior ? srcLink(em.prior_source_url, "Earlier: " + hostName(em.prior_source_url)) : "") + "</div>"
             : '<div class="ftile empty"><p class="label">Employees</p><p class="big">Not found</p></div>';
     h += fu ? '<div class="ftile"><p class="label">Funding / ownership</p><p class="big">' + (fu.total_musd != null ? esc(money(fu.total_musd)) + " raised" : esc(ownLabel(r.ownership) || "Funding found")) + "</p>" + (fu.last_round ? '<p class="sub">' + esc(fu.last_round) + "</p>" : "") + (fu.investors ? '<p class="sub">' + esc(fu.investors) + "</p>" : "") + srcLink(fu.source_url) + "</div>"
@@ -545,9 +545,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   function others(r) { if (r.status === "Rejected") return []; return ((state.stack || {})[coKey(r)] || []).filter(x => x.id !== r.id && goalLabel(x.goal_type) !== goalLabel(r.goal_type)); }
   const isHot = r => r.status !== "Rejected" && (others(r).length > 0 || (r.status === "Qualified" && Number(r.score) >= 80));
   // KPI cards "band" and "new" filter on exactly what they count.
-  const inBand = r => { const f = fin(r); return !!(f && f.revenue && f.revenue.low >= 10 && f.revenue.high <= 1000 && r.status !== "Rejected"); };
+  const inBand = r => { const f = fin(r); return !!(f && f.revenue && f.revenue.low >= 1 && f.revenue.high <= 10 && r.status !== "Rejected"); };
   const isNew = r => Date.parse(r.createdAt) >= Date.now() - 7 * 864e5 && r.status !== "Rejected";
-  const SPECIAL = { band: ["Live signals with sourced revenue of $10M–$1,000M", inBand], new: ["Live signals found in the last 7 days", isNew] };
+  const SPECIAL = { band: ["Live signals with sourced revenue of $1M–$10M", inBand], new: ["Live signals found in the last 7 days", isNew] };
   function specialOk(r) { return !state.special || !SPECIAL[state.special] || SPECIAL[state.special][1](r); }
   function kpiGo(k) {
     state.gtype = "All"; state.rband = "All"; state.q = ""; $("search").value = ""; $("rband").value = "All";
@@ -612,7 +612,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     const reasons = String(r.reasons || "").split(" | ").map(x => x.trim()).filter(Boolean);
     const whyHead = r.status === "Qualified" ? "Why it qualified" : r.status === "Review" ? "Check before sending" : "Why it was rejected";
     const whyBody = reasons.length ? "<ul>" + reasons.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>"
-      : (r.status === "Qualified" ? (r.quote_type === "fdd_filing" ? " Figures come from the franchisor's own disclosure document filed with Minnesota, checked against the PDF, and the company fits the ICP (private, US, 50+ employees at the franchisor, franchisor revenue of $10M–$1,000M)." : r.quote_type === "sec_filing" ? " The company filed this raise with the SEC itself, the filing is recent, and the company fits the ICP (private, US/Canada, 50+ employees, revenue of $10M–$1,000M)." : " Quote verified word for word in the article, deadline is ahead, and the company fits the ICP (private, US/Canada, 50+ employees, sourced revenue of $10M–$1,000M).") : "");
+      : (r.status === "Qualified" ? (r.quote_type === "fdd_filing" ? " Figures come from the franchisor's own disclosure document filed with Minnesota, checked against the PDF, and the company fits the ICP (private, US, franchisor revenue of $1M–$10M)." : r.quote_type === "sec_filing" ? " The company filed this raise with the SEC itself, the filing is recent, and the company fits the ICP (private, US/Canada, revenue of $1M–$10M)." : " Quote verified word for word in the article, deadline is ahead, and the company fits the ICP (private, US/Canada, sourced revenue of $1M–$10M).") : "");
     const metaBits = [r.company_domain, r.hq_country, r.employees ? Number(r.employees).toLocaleString() + " employees" : "", r.ownership ? ownLabel(r.ownership) : ""].filter(Boolean);
     let h = '<div class="detail"><div class="dh"><div class="pills"><span class="pill ' + esc(r.status) + '">' + esc(r.status) + "</span>" + (r.audit_status === "pass" ? '<span class="pill Audit" title="' + esc(r.audit_note || "") + '">Re-verified ' + esc(fmtDate(r.audited_at)) + "</span>" : r.audit_status === "fail" ? '<span class="pill AuditBad" title="' + esc(r.audit_note || "") + '">Audit: check figures</span>' : "") + (s >= 80 && r.status === "Qualified" ? '<span class="pill Hot">Hot</span>' : "") + '<span class="pill type">' + esc(goalLabel(r.goal_type)) + "</span>" + meter(s).replace('">', '">Score ') + "</div><h2>" + esc(r.company) + '</h2><p class="meta">' + esc(metaBits.join(" · ")) + "</p></div>";
     h += '<div class="why ' + esc(r.status) + '"><b>' + whyHead + ":</b>" + whyBody + "</div>";
