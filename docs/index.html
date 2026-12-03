@@ -391,7 +391,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   $("signout").addEventListener("click", () => { store.del(KEY); location.reload(); });
 
   // ---------- data ----------
+  // Client case-study claims (names, results, exit values) need CCI sign-off before outreach (architecture box 10).
+  // Until CASE_STUDIES_APPROVED is true, any sentence carrying one is taken out of the copy shown, copied and exported.
+  const CLAIM = /Under Canvas|TaskUs|NewDay|\b\d+\+? exits\b|\$30\.1B|\b37\.5%|\b94 countries|\b32x EBITDA/i;
+  function holdClaims(r) {
+    if (CASE_STUDIES_APPROVED) return r;
+    for (const f of ["email_subject", "email_body", "linkedin_note", "linkedin_dm"]) {
+      const t = String(r[f] || ""); if (!CLAIM.test(t)) continue;
+      r[f] = t.split("\n").map(line => line.split(/(?<=[.!?])\s+/).filter(s => !CLAIM.test(s)).join(" ")).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+      r.claims_held = (r.claims_held || 0) + 1;
+    }
+    return r;
+  }
   function setRows(rows) {
+    rows = rows.map(holdClaims);
     state.all = rows;
     // Rows come newest first. If the same article was checked twice, keep only the newest result.
     const seen = new Set(); const out = [];
@@ -644,6 +657,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
       fact("Found by agent", fmtDate(r.found_on || r.createdAt)) + fact("Ownership", r.ownership ? ownLabel(r.ownership) : "") + fact("Headquarters", r.hq_country) + "</div>";
 
     if (r.status !== "Rejected" && (r.email_body || r.linkedin_note)) {
+      if (r.claims_held) h += '<p class="fnote">A client case-study line was taken out of this copy: CCI has not signed off on case-study claims yet.</p>';
       if (r.email_body) h += script("mail", "Email 1", "<b>Subject: " + esc(r.email_subject) + "</b>\n\n" + esc(r.email_body), true);
       if (r.linkedin_note) h += script("note", "LinkedIn connection note", esc(r.linkedin_note), false, 300, String(r.linkedin_note).length);
       if (r.linkedin_dm) h += script("dm", "LinkedIn DM after they connect", esc(r.linkedin_dm));
