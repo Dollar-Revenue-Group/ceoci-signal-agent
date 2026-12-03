@@ -11,11 +11,11 @@ This branch (`staging`) holds the site. `main` intentionally has no site, so no 
 
 - Team sign-in with a shared access code (stored in the browser after the first entry)
 - Live signal list with status (Qualified, Review, Rejected), score and the reasons behind it
-- ICP: private US/Canada companies with 50+ employees and sourced annual revenue of $10M–$1B (franchises judged on franchisor revenue and franchisor staff); banks, insurers and funds are out. A size or revenue figure with no source link is thrown away
+- ICP: private US/Canada companies with 50+ employees and sourced annual revenue of $10M–$1,000M (franchises judged on franchisor revenue and franchisor staff); banks, insurers and funds are out. A size or revenue figure with no source link is thrown away
 - **Financial snapshot** per company: revenue (with basis: company-stated, press-reported or third-party estimate), headcount now vs. earlier, funding and growth facts, each linked to its source. Private companies publish no P&L, so these are sourced estimates, never invented
 - Challenge-style copy built from the CEO's own numbers (pace needed vs. recent pace)
 - **Personalized assets:** a 3-slide PPT (goal, the math, who has done it) and a 1080×1080 image card, generated in the browser from the checked facts. Client case-study lines stay out of the PPT until CCI signs them off (`CASE_STUDIES_APPROVED` in `docs/index.html`)
-- Revenue filter ($10M–$50M, $50M–$200M, $200M–$1B, outside band, not found)
+- Revenue filter ($10M–$50M, $50M–$200M, $200M–$1,000M, outside band, not found)
 - For each signal: the stated goal (from, to, by when) and pace, the exact quote, the CEO and LinkedIn,
   company size, ownership and HQ with sources, plus Email 1, the LinkedIn note and the LinkedIn DM with Copy buttons
 - Filters by status and goal type, search, **Download all as CSV** and **CSV of this view** (32 columns)
@@ -76,4 +76,4 @@ Branch deploys: **Let me add individual branches** → `staging`.
 - Scheduled weekday runs add signals but are not listed in the site's run status (only site-started runs are).
 - Some news sites block automated reading. Those signals are checked against the news snippet only and go to Review.
 - Rotate the team access code in the three "Code OK?" checks of the site API if it is shared outside the team.
-- **Rules updated 4 Dec 2026** in the news, Form D, FDD and maintenance workflows to match the v3 architecture: revenue $10M–$1B (was $200M), news sources up to 48 months old (was 120 days / 12 months), unsourced employee counts thrown away, franchisors under 50 staff rejected, case-study claims held out of Email 1 (`CASE_STUDIES_APPROVED = false` in each agent's "ICP check + score + campaign copy" step). Signals saved before that date are not re-scored.
+- **Rules updated 4 Dec 2026** in the news, Form D, FDD and maintenance workflows to match the v3 architecture: revenue $10M–$1,000M (was $200M), news sources up to 48 months old (was 120 days / 12 months), unsourced employee counts thrown away, franchisors under 50 staff rejected, case-study claims held out of Email 1 (`CASE_STUDIES_APPROVED = false` in each agent's "ICP check + score + campaign copy" step). Signals saved before that date are not re-scored.
