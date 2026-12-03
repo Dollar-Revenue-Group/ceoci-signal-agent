@@ -404,8 +404,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     }
     return r;
   }
+  // Architecture box 3: a quote not found word for word, or a number not found in its source, is dropped and never shown.
+  // The agent drops these since 4 Dec 2026; this hides rows saved before that.
+  const FACT_FAIL = /Quote not found word-for-word|Target number not in the quoted text|Goal phrase has a number not in the article|Fact-check failed/;
   function setRows(rows) {
-    rows = rows.map(holdClaims);
+    rows = rows.filter(r => !FACT_FAIL.test(String(r.reasons || ""))).map(holdClaims);
     state.all = rows;
     // Rows come newest first. If the same article was checked twice, keep only the newest result.
     const seen = new Set(); const out = [];
