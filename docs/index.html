@@ -861,20 +861,58 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     if (window.PptxGenJS) return Promise.resolve();
     return new Promise((ok, bad) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"; sc.onload = ok; sc.onerror = () => bad(new Error("Couldn't load the slide builder. Check your connection and try again.")); document.head.appendChild(sc); });
   }
+  // ---------- 7-slide deck (7 Dec 2026) ----------
+  // Facts about CCI come only from its own site (ceocoachinginternational.com: executive-coaching, the-make-big-happen-system).
+  // No client results or counts: those wait for CCI sign-off (CASE_STUDIES_APPROVED).
+  const DECK = {
+    G1: { act: "Lock the site pipeline, the manager bench and a repeatable opening playbook before the calendar fills up.", measure: "Openings against plan every month, and managers ready for the next three sites.", probs: [["The manager bench", "New locations need trained managers on day one. Hiring and training them usually lags the opening calendar."], ["The site pipeline", "Leases, permits and build-outs run on other people's clocks. One late site pushes back the next two."], ["Founder bandwidth", "When every opening still needs the CEO, the CEO becomes the bottleneck."]] },
+    G2: { act: "Build a sales engine that hires, ramps and keeps the pipeline full every quarter.", measure: "Pipeline coverage and new revenue against plan every month.", probs: [["The sales engine", "Revenue goals stall when hiring and ramping sellers runs behind the target."], ["Pipeline gaps", "A quarter's shortfall quietly rolls into the next, and the goal drifts out of reach."], ["Focus", "Chasing every opportunity spreads the team thin. Growth needs a few clear bets."]] },
+    G3: { act: "Plan hiring, onboarding and manager promotions together, not one after another.", measure: "Net hires, time to productivity and manager span every month.", probs: [["Onboarding", "New people arrive faster than managers can train them, and productivity drops."], ["Manager depth", "Teams outgrow their managers. Promoting leaders early is the step most plans skip."], ["Culture", "Doubling headcount changes how a company works. Without care, what made it work fades."]] },
+    G4: { act: "Pick the order of new markets and put a leader in each one before launch.", measure: "Each new market's time to break-even against plan.", probs: [["Remote teams", "Teams you can't see every week need clear goals and local leaders."], ["Stretched leaders", "Leaders spread across too many markets slow every one of them."], ["Copying the playbook", "What worked at home rarely works unchanged in a new market."]] },
+    G5: { act: "Set the integration plan before each deal closes, with one owner for it.", measure: "Integration milestones and retained people after every deal.", probs: [["Integration", "Buying is the easy part. Joining systems, teams and customers is where plans slow down."], ["Keeping people", "Key people leave after a deal when nobody owns their future."], ["Deal pace", "The next deal closes before the last one is integrated."]] },
+    G6: { act: "Get the numbers, the leadership team and the growth story exit-ready years ahead.", measure: "The metrics a buyer will check, tracked every quarter from now.", probs: [["Clean numbers", "Buyers price what they can verify. Messy reporting costs value."], ["Leadership depth", "A company that depends on its CEO is worth less to a buyer."], ["The growth story", "Buyers pay for growth they can see continuing after the deal."]] },
+    G7: { act: "Choose which costs to cut and which to protect, so margin rises without slowing growth.", measure: "Margin and growth side by side every month.", probs: [["Cuts that cost growth", "The savings that help this year can slow next year's growth."], ["Costs that come back", "Small costs return a quarter later unless someone owns them."], ["Pricing", "Margin often lives in pricing, the lever companies test least."]] },
+    G8: { act: "Turn the new money into a dated plan for hiring, product and revenue.", measure: "Spend against milestones every month, and runway left.", probs: [["The clock", "A raise starts a clock. Investors expect visible progress on a timeline."], ["Hiring fast", "New money usually means new people, faster than the company has hired before."], ["Focus", "More money invites more projects. Growth needs a few clear bets."]] },
+    G9: { act: "Plan recruiting and training for every promised job, month by month.", measure: "New jobs filled against the commitment every month.", probs: [["Recruiting at volume", "Hiring that many people while running the business stretches every manager."], ["Training", "New hires need trainers, and trainers come from the team you already have."], ["The scoreboard", "A public commitment is measured. Falling behind is visible."]] },
+    G10: { act: "Build franchisee recruiting, training and support that keeps pace with the projection.", measure: "Openings, closures and signed-not-open units every quarter.", probs: [["Owner support", "A franchise system grows only as fast as the franchisor can train and support new owners."], ["Signed but not open", "Signed franchisees waiting to open are growth on paper, not yet in the system."], ["Closures", "Every closed unit has to be replaced before the system grows."]] }
+  };
   function buildDeck(r) {
-    const pc = pace(r), F = "Montserrat", INK = "161616", ACC = "F2C94C", GREY = "5A5A55";
-    const p = new PptxGenJS(); p.layout = "LAYOUT_WIDE"; p.title = r.company + " growth goal";
-    const foot = (s, dark) => s.addText((r.ceo_name ? "Prepared for " + r.ceo_name + ", " : "Prepared for ") + r.company + "  ·  CEO Coaching International", { x: 0.6, y: 6.85, w: 12, h: 0.4, fontFace: F, fontSize: 11, color: dark ? "9A9A94" : GREY });
-    // 1. The goal
-    let s = p.addSlide(); s.background = { color: "FFFFFF" };
-    s.addText(/^G8/.test(r.goal_type || "") ? "YOUR RAISE" : /^G9/.test(r.goal_type || "") ? "YOUR COMMITMENT" : /^G10/.test(r.goal_type || "") ? "YOUR FDD" : "YOUR GOAL", { x: 0.6, y: 0.5, w: 12, h: 0.4, fontFace: F, fontSize: 14, bold: true, color: GREY, charSpacing: 4 });
-    s.addText(shortGoal(r), { x: 0.6, y: 1.0, w: 12.1, h: 1.9, fontFace: F, fontSize: 48, bold: true, color: INK, valign: "top", fit: "shrink" });
-    if (r.exact_quote) s.addText("“" + r.exact_quote + "”", { x: 0.6, y: 3.3, w: 12.1, h: 2.2, fontFace: F, fontSize: 20, italic: true, color: "2A2A2A", valign: "top", fit: "shrink" });
-    s.addText(sourceLine(r) + (isUrl(r.source_url) ? "  ·  " + hostName(r.source_url) : ""), { x: 0.6, y: 5.8, w: 12, h: 0.4, fontFace: F, fontSize: 12, color: GREY });
+    const pc = pace(r), F = "Montserrat", INK = "161616", ACC = "F2C94C", GREY = "5A5A55", MIST = "F2F2EF";
+    const g = (String(r.goal_type || "").match(/^G(\d+)/) || [])[1];
+    const D = DECK["G" + g] || DECK.G1;
+    const ev = /Single event \(one opening/.test(r.reasons || "") ? "event" : /Growth plan with no number/.test(r.reasons || "") ? "plan" : "";
+    const p = new PptxGenJS(); p.layout = "LAYOUT_WIDE"; p.title = r.company + " growth plan";
+    const who = (r.ceo_name ? r.ceo_name + ", " : "") + r.company;
+    const foot = (s, dark) => s.addText("Prepared for " + who + "  ·  CEO Coaching International", { x: 0.6, y: 6.85, w: 12, h: 0.4, fontFace: F, fontSize: 11, color: dark ? "9A9A94" : GREY });
+    const label = (s, t, dark) => s.addText(t.toUpperCase(), { x: 0.6, y: 0.5, w: 12, h: 0.4, fontFace: F, fontSize: 14, bold: true, color: dark ? ACC : GREY, charSpacing: 4 });
+    const head = (s, t, dark, y, h, size) => s.addText(t, { x: 0.6, y: y || 1.0, w: 12.1, h: h || 1.1, fontFace: F, fontSize: size || 32, bold: true, color: dark ? "FFFFFF" : INK, valign: "top", fit: "shrink" });
+    const goalWord = /^G8/.test(r.goal_type || "") ? "raise" : /^G9/.test(r.goal_type || "") ? "commitment" : /^G10/.test(r.goal_type || "") ? "franchise projection" : ev === "event" ? "growth" : "plan";
+
+    // 1. Cover
+    let s = p.addSlide(); s.background = { color: INK };
+    s.addText("CEO COACHING INTERNATIONAL", { x: 0.6, y: 0.6, w: 12, h: 0.4, fontFace: F, fontSize: 14, bold: true, color: ACC, charSpacing: 4 });
+    s.addText(r.company + ": the " + goalWord + " and what it will take", { x: 0.6, y: 2.0, w: 12.1, h: 2.2, fontFace: F, fontSize: 44, bold: true, color: "FFFFFF", valign: "top", fit: "shrink" });
+    s.addText("Prepared for " + who + "  ·  " + new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" }), { x: 0.6, y: 4.6, w: 12, h: 0.5, fontFace: F, fontSize: 18, color: "CFCFCA" });
+    s.addText("Built from public sources only. Every figure links back to where it came from.", { x: 0.6, y: 6.6, w: 12, h: 0.4, fontFace: F, fontSize: 12, color: "9A9A94" });
+
+    // 2. Your plan: the evidence
+    s = p.addSlide(); s.background = { color: "FFFFFF" };
+    label(s, /^G8/.test(r.goal_type || "") ? "Your raise" : /^G9/.test(r.goal_type || "") ? "Your commitment" : /^G10/.test(r.goal_type || "") ? "Your FDD" : (ev === "event" ? "Your latest growth" : "Your plan") + (r.quote_type === "direct_quote" ? ", in your words" : ", as reported"));
+    const filing = !!(pc.form_d || pc.fdd || pc.commitment);
+    const goalHead = filing || !r.goal_phrase ? shortGoal(r) : (ev === "event" ? r.company + " " + r.goal_phrase : r.goal_phrase.charAt(0).toUpperCase() + r.goal_phrase.slice(1));
+    head(s, goalHead, false, 1.0, 1.3, 36);
+    // Filings have table extracts, not quotes: say where the numbers come from instead.
+    const evText = pc.fdd ? "From Item 20 of your Franchise Disclosure Document" + (pc.fdd.received ? ", filed in Minnesota on " + fmtDate(pc.fdd.received) : "") + (pc.fdd.fiscal_year && pc.fdd.franchised_end != null ? ". Franchised outlets at the end of " + pc.fdd.fiscal_year + ": " + Number(pc.fdd.franchised_end).toLocaleString() + "." : ".") : pc.form_d ? "From your SEC Form D filing" + (pc.form_d.filed ? " of " + fmtDate(pc.form_d.filed) : "") + "." : (r.exact_quote ? "“" + r.exact_quote + "”" : "");
+    if (evText) s.addText(evText, { x: 0.6, y: 2.5, w: 12.1, h: 1.6, fontFace: F, fontSize: 18, italic: !(pc.fdd || pc.form_d), color: "2A2A2A", valign: "top", fit: "shrink" });
+    s.addText(sourceLine(r) + (r.speaker_name ? "  ·  " + r.speaker_name + (r.speaker_title ? ", " + r.speaker_title : "") : "") + (isUrl(r.source_url) ? "  ·  " + hostName(r.source_url) : ""), { x: 0.6, y: 4.15, w: 12, h: 0.4, fontFace: F, fontSize: 12, color: GREY });
+    const facts = [["Revenue", String(r.revenue_label || "").replace(/, (reported|company-stated|estimate)$/, "")], ["Employees", r.employees ? Number(r.employees).toLocaleString() : ""], ["Ownership", r.ownership ? ownLabel(r.ownership) : ""], ["Headquarters", r.hq_country || ""]].filter(f => f[1]);
+    const fw = facts.length ? (12.1 - 0.25 * (facts.length - 1)) / facts.length : 12.1;
+    facts.forEach((f, i) => { const x = 0.6 + i * (fw + 0.25); s.addShape(p.ShapeType.rect, { x, y: 4.8, w: fw, h: 1.6, fill: { color: MIST }, line: { color: MIST } }); s.addText(f[0].toUpperCase(), { x: x + 0.2, y: 4.95, w: fw - 0.4, h: 0.35, fontFace: F, fontSize: 11, bold: true, color: GREY }); s.addText(f[1], { x: x + 0.2, y: 5.35, w: fw - 0.4, h: 0.9, fontFace: F, fontSize: 20, bold: true, color: INK, valign: "top", fit: "shrink" }); });
     foot(s);
-    // 2. The math
+
+    // 3. The math
     s = p.addSlide(); s.background = { color: INK };
-    s.addText(/^G8/.test(r.goal_type || "") ? "THE CLOCK" : "THE MATH", { x: 0.6, y: 0.5, w: 12, h: 0.4, fontFace: F, fontSize: 14, bold: true, color: ACC, charSpacing: 4 });
+    label(s, /^G8/.test(r.goal_type || "") ? "The clock" : "The math", true);
     const boxes = [];
     const fdx = pc.form_d;
     if (fdx) {
@@ -897,23 +935,50 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
       s.addText(b[0].toUpperCase(), { x: x + 0.25, y: 1.4, w: bw - 0.5, h: 0.4, fontFace: F, fontSize: 12, bold: true, color: "CFCFCA" });
       s.addText(b[1], { x: x + 0.25, y: 1.9, w: bw - 0.5, h: 1.4, fontFace: F, fontSize: boxes.length > 3 ? 22 : 26, bold: true, color: "FFFFFF", valign: "top", fit: "shrink" });
     });
-    s.addText(r.challenge_line || r.math_line || "No deadline was stated, so the pace can't be calculated yet.", { x: 0.6, y: 3.9, w: 12.1, h: 2.2, fontFace: F, fontSize: 22, bold: true, color: ACC, valign: "top", fit: "shrink" });
+    s.addText(r.challenge_line || r.math_line || (ev ? "There's no target number yet, so the pace can't be calculated. Putting a number and a date on the plan is the first step." : "No deadline was stated, so the pace can't be calculated yet."), { x: 0.6, y: boxes.length ? 3.9 : 1.4, w: 12.1, h: 2.2, fontFace: F, fontSize: 22, bold: true, color: ACC, valign: "top", fit: "shrink" });
     const fx = fin(r); const em = fx && fx.employees;
     if (em && em.prior) s.addText("Headcount sources: " + hostName(em.prior_source_url) + " (" + em.prior_date + "), " + hostName(em.source_url) + " (now)", { x: 0.6, y: 6.3, w: 12, h: 0.4, fontFace: F, fontSize: 11, color: "9A9A94" });
     foot(s, true);
-    // 3. Who has done it
+
+    // 4. What gets in the way
     s = p.addSlide(); s.background = { color: "FFFFFF" };
-    s.addText("WHO HAS DONE THIS BEFORE", { x: 0.6, y: 0.5, w: 12, h: 0.4, fontFace: F, fontSize: 14, bold: true, color: GREY, charSpacing: 4 });
-    s.addText("Every CEO Coaching International coach is a former CEO.", { x: 0.6, y: 1.0, w: 12.1, h: 1.3, fontFace: F, fontSize: 36, bold: true, color: INK, valign: "top", fit: "shrink" });
-    s.addText(proofFor(r), { x: 0.6, y: 2.6, w: 12.1, h: 1.2, fontFace: F, fontSize: 22, color: "2A2A2A", valign: "top", fit: "shrink" });
-    s.addShape(p.ShapeType.rect, { x: 0.6, y: 4.3, w: 12.1, h: 1.6, fill: { color: INK }, line: { color: INK } });
-    s.addText("30 minutes with a coach who has scaled through this. We pressure-test the plan: what breaks first at this pace, and what to fix now. No pitch.", { x: 0.9, y: 4.45, w: 11.5, h: 1.3, fontFace: F, fontSize: 18, bold: true, color: "FFFFFF", valign: "middle", fit: "shrink" });
+    label(s, "What usually gets in the way");
+    head(s, ev === "event" ? "One opening is a good sign. Repeating it on schedule is the hard part." : ev === "plan" ? "A plan with no number is easy to agree with and hard to run." : "Plans like this rarely fail on demand. They fail on the inside.", false, 1.0, 1.1, 28);
+    D.probs.forEach((pr, i) => { const x = 0.6 + i * 4.1; s.addShape(p.ShapeType.rect, { x, y: 2.5, w: 3.85, h: 3.6, fill: { color: MIST }, line: { color: MIST } }); s.addText(String(i + 1), { x: x + 0.3, y: 2.7, w: 1, h: 0.6, fontFace: F, fontSize: 28, bold: true, color: ACC }); s.addText(pr[0], { x: x + 0.3, y: 3.35, w: 3.3, h: 0.6, fontFace: F, fontSize: 20, bold: true, color: INK, valign: "top", fit: "shrink" }); s.addText(pr[1], { x: x + 0.3, y: 4.0, w: 3.3, h: 1.9, fontFace: F, fontSize: 15, color: "2A2A2A", valign: "top", fit: "shrink" }); });
+    s.addText("Common at this stage, from CEOs who have scaled through it. Not a judgment on " + r.company + ".", { x: 0.6, y: 6.3, w: 12, h: 0.4, fontFace: F, fontSize: 11, italic: true, color: GREY });
     foot(s);
+
+    // 5. Their plan through CCI's 4 Questions
+    s = p.addSlide(); s.background = { color: INK };
+    label(s, "Your plan through the 4 Questions", true);
+    head(s, "Four questions CEO Coaching International coaches ask about every plan.", true, 1.0, 1.0, 26);
+    const ps = String(pc.pace_short || "");
+    const Q = [["What do you want?", ev === "plan" ? "To " + r.goal_phrase + ". Next: put a number and a date on it." : ev === "event" ? "More openings like this one, on a schedule. Next: put a number and a date on it." : goalHead + "."], ["What do you have to do?", D.act], ["What could get in the way?", D.probs[0][0] + ": " + D.probs[0][1].charAt(0).toLowerCase() + D.probs[0][1].slice(1)], ["How do you track it?", ps ? "Pace: " + ps + ". " + D.measure : D.measure]];
+    Q.forEach((q, i) => { const x = 0.6 + (i % 2) * 6.15, y = 2.25 + Math.floor(i / 2) * 2.2; s.addShape(p.ShapeType.rect, { x, y, w: 5.95, h: 2.0, fill: { color: "2A2A2A" }, line: { color: "2A2A2A" } }); s.addText(q[0], { x: x + 0.25, y: y + 0.15, w: 5.45, h: 0.5, fontFace: F, fontSize: 16, bold: true, color: ACC }); s.addText(q[1], { x: x + 0.25, y: y + 0.65, w: 5.45, h: 1.25, fontFace: F, fontSize: 14, color: "FFFFFF", valign: "top", fit: "shrink" }); });
+    foot(s, true);
+
+    // 6. What CEO coaching is for
+    s = p.addSlide(); s.background = { color: "FFFFFF" };
+    label(s, "What CEO coaching is for");
+    head(s, "A former CEO in your corner while you execute the plan.", false, 1.0, 1.0, 30);
+    const C = [["Who coaches", "Every coach is a former CEO, founder or president of a $100M+ company. Not a theorist."], ["What it covers", "One-to-one coaching for the CEO, focused on your issues, plus strategy and alignment with your leadership team."], ["How it works", "The Make BIG Happen® system: a planning cadence, four questions and 30+ tools."], ["The rhythm", "Annual plan, a 13-week plan every quarter, monthly financial and strategic reviews, and bi-monthly accountability sessions."]];
+    C.forEach((c, i) => { const y = 2.4 + i * 1.0; s.addShape(p.ShapeType.rect, { x: 0.6, y, w: 0.12, h: 0.85, fill: { color: ACC }, line: { color: ACC } }); s.addText(c[0], { x: 0.95, y, w: 3.0, h: 0.85, fontFace: F, fontSize: 17, bold: true, color: INK, valign: "middle" }); s.addText(c[1], { x: 4.0, y, w: 8.7, h: 0.85, fontFace: F, fontSize: 15, color: "2A2A2A", valign: "middle", fit: "shrink" }); });
+    s.addText("Source: ceocoachinginternational.com", { x: 0.6, y: 6.5, w: 12, h: 0.3, fontFace: F, fontSize: 10, color: GREY });
+    foot(s);
+
+    // 7. Next step
+    s = p.addSlide(); s.background = { color: INK };
+    label(s, "Next step", true);
+    head(s, "30 minutes with a former CEO who has been in your seat.", true, 1.0, 1.4, 36);
+    const N = ["Pressure-test the " + goalWord + ": " + (ps ? "can " + r.company + " hold " + ps + "?" : "what has to be true for it to work?"), "Find what breaks first: " + D.probs[0][0].toLowerCase() + ", " + D.probs[1][0].toLowerCase() + " or " + D.probs[2][0].toLowerCase() + ".", "Leave with the first moves for the next 90 days."];
+    N.forEach((t, i) => { const y = 2.8 + i * 0.95; s.addText(String(i + 1), { x: 0.6, y, w: 0.6, h: 0.75, fontFace: F, fontSize: 24, bold: true, color: ACC, valign: "middle" }); s.addText(t, { x: 1.3, y, w: 11.4, h: 0.75, fontFace: F, fontSize: 18, color: "FFFFFF", valign: "middle", fit: "shrink" }); });
+    s.addText(proofFor(r), { x: 0.6, y: 5.85, w: 12, h: 0.45, fontFace: F, fontSize: 13, italic: true, color: "CFCFCA" });
+    foot(s, true);
     return p;
   }
   async function buildPptx(r, btn) {
     const old = btn.textContent; btn.disabled = true; btn.textContent = "Building…";
-    try { await loadPptx(); await buildDeck(r).writeFile({ fileName: slug(r.company) + "-growth-goal.pptx" }); }
+    try { await loadPptx(); await buildDeck(r).writeFile({ fileName: slug(r.company) + "-growth-plan.pptx" }); }
     catch (e) { notice("err", "<b>Couldn't build the slides.</b> " + esc(e.message || e)); }
     finally { btn.disabled = false; btn.textContent = old; }
   }
