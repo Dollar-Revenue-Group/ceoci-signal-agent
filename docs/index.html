@@ -130,6 +130,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .fact{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
 .fact .v{font-size:13.5px;font-weight:600;margin-top:3px;overflow-wrap:anywhere}
 .fact a{color:var(--ink)}
+.apb{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:1px 6px;border-radius:6px;background:#EFEDE6;color:#5A5A55;vertical-align:1px}
+.apb.ok{background:#E3F1E6;color:#1F6B35}
+.apollo{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;display:grid;gap:8px}
+.apollo .aph{font-size:14px}
 .script{border-radius:var(--r);padding:16px 18px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--line)}
 .script.first{border:2px solid var(--ink)}
 .script .head{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -602,6 +606,32 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
       return '<button type="button" class="item" data-id="' + esc(r.id) + '" aria-current="' + (String(r.id) === String(state.sel)) + '"><div style="min-width:0"><p class="co">' + esc(r.company) + '</p><p class="goal">' + esc(r.goal_phrase) + '</p><p class="meta">' + (r.revenue_label ? "<b>" + esc(r.revenue_label.replace(/, (reported|company-stated|estimate)$/, "")) + "</b> · " : "") + esc(goalLabel(r.goal_type)) + (r.publication ? " · " + esc(r.publication) : "") + (r.published_date ? " · " + esc(fmtDate(r.published_date)) : "") + '</p></div><div class="right"><span class="pill ' + esc(r.status) + '">' + esc(r.status) + "</span>" + (others(r).length ? '<span class="pill Stack">' + (others(r).length + 1) + " signals</span>" : "") + (r.review_action === "contacted" ? '<span class="pill Contacted">Contacted</span>' : "") + (hasPnl(r) ? '<span class="pill PL">Audited P&amp;L</span>' : "") + meter(s) + "</div></button>";
     }).join("");
   }
+  function apollo(r) { try { return JSON.parse(r.apollo_json || "{}") || {}; } catch (e) { return {}; } }
+  function apolloBlock(r, ap) {
+    const p = ap.person, o = ap.org;
+    if (!p && !o && !(ap.notes || []).length) return "";
+    const num = x => (x == null || x === "") ? "" : Number(x).toLocaleString();
+    const g = x => (x == null) ? "" : (x > 0 ? "+" : "") + x + "%";
+    let h = '<div class="apollo"><p class="label">From Apollo · looked up ' + esc(fmtDate(ap.at)) + '</p>';
+    (ap.notes || []).filter(n => /^CEO check/.test(n)).forEach(n => { h += '<p class="why">' + esc(n) + '</p>'; });
+    if (p) {
+      h += '<p class="aph"><b>' + esc(p.name) + '</b>' + (p.title ? " · " + esc(p.title) : "") + (p.confidence ? ' <span class="apb ' + (p.confidence === "high" ? "ok" : "") + '">match ' + esc(p.confidence) + '</span>' : "") + '</p>';
+      if (p.headline) h += '<p class="fnote">' + esc(p.headline) + '</p>';
+      const jobs = (p.jobs || []).filter(j => j.title || j.org);
+      if (jobs.length) h += '<p class="fnote"><b>Roles:</b> ' + jobs.map(j => esc((j.title || "") + (j.org ? " at " + j.org : "") + (j.start ? " (" + String(j.start).slice(0, 4) + "–" + (j.current || !j.end ? "now" : String(j.end).slice(0, 4)) + ")" : ""))).join(" · ") + '</p>';
+    }
+    if (o) {
+      const orgLi = isUrl(o.linkedin) ? '<a href="' + esc(o.linkedin) + '" target="_blank" rel="noopener">Company page ↗</a>' : "";
+      h += '<div class="facts">' + fact("Staff (Apollo estimate)", num(o.employees)) + fact("Revenue (Apollo estimate)", o.revenue_label ? "$" + o.revenue_label : "") +
+        fact("Staff change, 12 months", g(o.growth_12m) + (o.growth_24m != null ? " (24 months: " + g(o.growth_24m) + ")" : "")) + fact("Locations", num(o.locations)) +
+        fact("Founded", o.founded ? String(o.founded) : "") + fact("Industry", o.industry) + fact("HQ address", o.address) +
+        fact("Company phone", o.phone ? '<a href="tel:' + esc(o.phone) + '">' + esc(o.phone) + '</a>' : "", true) +
+        fact("Funding", [o.funding_stage, o.funding_date ? fmtDate(o.funding_date) : "", o.total_funding ? "$" + o.total_funding + " total" : ""].filter(Boolean).join(" · ")) +
+        fact("Company LinkedIn", orgLi, true) + '</div>';
+      if (o.description) h += '<p class="fnote">' + esc(o.description) + '</p>';
+    }
+    return h + '<p class="fnote">Apollo figures are estimates. Numbers from the article or filing above take priority.</p></div>';
+  }
   function fact(k, v, html) { return v ? '<div class="fact"><p class="label">' + k + '</p><p class="v">' + (html ? v : esc(v)) + "</p></div>" : ""; }
   function script(id, label, text, first, limit, rawLen) {
     if (!text) return "";
@@ -716,9 +746,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
     const ceo = [r.ceo_name, r.ceo_title].filter(Boolean).join(", ");
     const li = isUrl(r.ceo_linkedin) ? '<a href="' + esc(r.ceo_linkedin) + '" target="_blank" rel="noopener">Open profile ↗</a>' : "";
-    h += '<div class="facts">' + fact("CEO to contact", ceo || "Not found") + fact("CEO LinkedIn", li || "Not found", !!li) +
+    // Apollo (7 Dec 2026): CEO email, phone, location, past roles and company estimates, filled by the "CEOCI · Apollo enrich" workflow.
+    const ap = apollo(r), apP = ap.person || {}, apO = ap.org || {};
+    const liApollo = li && apP.linkedin && String(apP.linkedin).replace(/\/+$/, "") === String(r.ceo_linkedin).replace(/\/+$/, "");
+    const mail = r.ceo_email ? '<a href="mailto:' + esc(r.ceo_email) + '">' + esc(r.ceo_email) + '</a>' + (r.ceo_email_status ? ' <span class="apb ' + (r.ceo_email_status === "verified" ? "ok" : "") + '">' + esc(r.ceo_email_status) + '</span>' : "") : "";
+    const phoneWait = !r.ceo_phone && ap.phone_status === "requested" && ap.at && (Date.now() - Date.parse(ap.at)) < 864e5;
+    const phone = r.ceo_phone && r.ceo_phone !== "No phone found" ? String(r.ceo_phone).split(", ").map(x => { const m = x.match(/^(\S+)(.*)$/); const kind = { "(mobile)": " (mobile)", "(work_direct)": " (direct)", "(work_hq)": " (office)" }[m[2].trim()] || ""; return '<a href="tel:' + esc(m[1]) + '">' + esc(m[1]) + '</a>' + kind; }).join("<br>") : "";
+    const notTried = !ap.at ? (r.status === "Rejected" ? "Not looked up (rejected)" : "Apollo lookup pending") : "Not found";
+    h += '<div class="facts">' + fact("CEO to contact", ceo || "Not found") + fact("CEO LinkedIn", li ? li + (liApollo ? ' <span class="apb">Apollo</span>' : "") : "Not found", !!li) +
+      fact("CEO email", mail || notTried, !!mail) + fact("CEO phone", phone || (phoneWait ? "Requested from Apollo, arrives in a few minutes" : notTried), !!phone) +
+      (apP.city || apP.state ? fact("CEO based in", [apP.city, apP.state, apP.country].filter(Boolean).join(", ")) : "") +
       fact("Published", (r.publication ? r.publication + " · " : "") + fmtDate(r.published_date) + (r.source_age_days !== "" && r.source_age_days != null ? " (" + r.source_age_days + " days ago)" : "")) +
       fact("Found by agent", fmtDate(r.found_on || r.createdAt)) + fact("Ownership", r.ownership ? ownLabel(r.ownership) : "") + fact("Headquarters", r.hq_country) + "</div>";
+    h += apolloBlock(r, ap);
 
     if (r.status !== "Rejected" && (r.email_body || r.linkedin_note)) {
       if (r.claims_held) h += '<p class="fnote">A client case-study line was taken out of this copy: CCI has not signed off on case-study claims yet.</p>';
@@ -1019,7 +1059,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   window.__ceoci = { buildDeck: buildDeck, rows: () => state.rows };
 
   // ---------- CSV ----------
-  const COLS = [["found_on","Found on"],["status","Status"],["score","Score"],["reasons","Reasons"],["company","Company"],["company_domain","Domain"],["hq_country","HQ country"],["employees","Employees"],["ownership","Ownership"],["ceo_name","CEO name"],["ceo_title","CEO title"],["ceo_linkedin","CEO LinkedIn"],["speaker_name","Speaker"],["speaker_title","Speaker title"],["goal_type","Goal type"],["goal_phrase","Goal"],["exact_quote","Exact quote"],["quote_type","Quote type"],["baseline","Baseline"],["target","Target"],["unit","Unit"],["deadline","Deadline"],["math_line","Pace line"],["challenge_line","Challenge line"],["revenue_label","Revenue (sourced)"],["pnl_summary","Audited P&L (FDD)"],["source_url","Article URL"],["publication","Publication"],["published_date","Published"],["source_age_days","Source age (days)"],["email_subject","Email subject"],["email_body","Email body"],["linkedin_note","LinkedIn note"],["linkedin_dm","LinkedIn DM"],["enrichment_sources","Enrichment sources"]];
+  const COLS = [["found_on","Found on"],["status","Status"],["score","Score"],["reasons","Reasons"],["company","Company"],["company_domain","Domain"],["hq_country","HQ country"],["employees","Employees"],["ownership","Ownership"],["ceo_name","CEO name"],["ceo_title","CEO title"],["ceo_linkedin","CEO LinkedIn"],["ceo_email","CEO email"],["ceo_email_status","CEO email status"],["ceo_phone","CEO phone"],["speaker_name","Speaker"],["speaker_title","Speaker title"],["goal_type","Goal type"],["goal_phrase","Goal"],["exact_quote","Exact quote"],["quote_type","Quote type"],["baseline","Baseline"],["target","Target"],["unit","Unit"],["deadline","Deadline"],["math_line","Pace line"],["challenge_line","Challenge line"],["revenue_label","Revenue (sourced)"],["pnl_summary","Audited P&L (FDD)"],["source_url","Article URL"],["publication","Publication"],["published_date","Published"],["source_age_days","Source age (days)"],["email_subject","Email subject"],["email_body","Email body"],["linkedin_note","LinkedIn note"],["linkedin_dm","LinkedIn DM"],["enrichment_sources","Enrichment sources"]];
   function csvCell(v) { let s = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
   function downloadCsv(rows, label) {
     if (!rows.length) { notice("warn", "<b>Nothing to download.</b> This view has no signals."); return; }
