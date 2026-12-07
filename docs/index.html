@@ -132,6 +132,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .fact a{color:var(--ink)}
 .cbadge{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:1px 6px;border-radius:6px;background:#EFEDE6;color:#5A5A55;vertical-align:1px}
 .cbadge.ok{background:#E3F1E6;color:#1F6B35}
+.rescue{border-left:4px solid #19C24B;background:#F4FBF6;border-radius:10px;padding:12px 14px;margin:12px 0;display:grid;gap:8px}
+.rescue .quote{margin:0;background:none;padding:0}
+.rescue .evl{margin:0;padding-left:18px;font-size:13px}
 .cdata{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;display:grid;gap:8px}
 .cdata .aph{font-size:14px}
 .script{border-radius:var(--r);padding:16px 18px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--line)}
@@ -606,6 +609,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
       return '<button type="button" class="item" data-id="' + esc(r.id) + '" aria-current="' + (String(r.id) === String(state.sel)) + '"><div style="min-width:0"><p class="co">' + esc(r.company) + '</p><p class="goal">' + esc(r.goal_phrase) + '</p><p class="meta">' + (r.revenue_label ? "<b>" + esc(r.revenue_label.replace(/, (reported|company-stated|estimate)$/, "")) + "</b> · " : "") + esc(goalLabel(r.goal_type)) + (r.publication ? " · " + esc(r.publication) : "") + (r.published_date ? " · " + esc(fmtDate(r.published_date)) : "") + '</p></div><div class="right"><span class="pill ' + esc(r.status) + '">' + esc(r.status) + "</span>" + (others(r).length ? '<span class="pill Stack">' + (others(r).length + 1) + " signals</span>" : "") + (r.review_action === "contacted" ? '<span class="pill Contacted">Contacted</span>' : "") + (hasPnl(r) ? '<span class="pill PL">Audited P&amp;L</span>' : "") + meter(s) + "</div></button>";
     }).join("");
   }
+  // 8 Dec 2026: extra evidence the n8n "Review rescue" found and checked word for word on the live page.
+  function rescueBlock(r) {
+    let x = {}; try { x = JSON.parse(r.rescue_json || "{}") || {}; } catch (e) { x = {}; }
+    const g = x.growth || [], ev = x.events || [], rv = x.revenue;
+    if (!g.length && !ev.length && !rv) return "";
+    const link = (u, t) => isUrl(u) ? ' · <a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t || "Open the source") + " ↗</a>" : "";
+    let h = '<div class="rescue"><p class="label">More growth evidence · found ' + esc(fmtDate(x.at)) + ', every quote checked on the live page</p>';
+    g.forEach(s => { h += '<p class="quote">“' + esc(s.quote) + '”<span class="who">' + esc([s.speaker && s.speaker !== "company" ? s.speaker : "", s.publication, s.date ? fmtDate(s.date) : ""].filter(Boolean).join(" · ")) + link(s.url) + "</span></p>"; });
+    if (ev.length) h += '<p class="fnote"><b>Other openings or deals in the last 12 months:</b></p><ul class="evl">' + ev.map(e => "<li>" + esc(e.what) + (e.date ? " (" + esc(fmtDate(e.date)) + ")" : "") + link(e.url) + "</li>").join("") + "</ul>";
+    if (rv) h += '<p class="fnote"><b>Revenue:</b> “' + esc(rv.quote) + "”" + link(rv.url) + "</p>";
+    return h + "</div>";
+  }
   function contactData(r) { try { return JSON.parse(r.contact_json || "{}") || {}; } catch (e) { return {}; } }
   function contactBlock(r, ap) {
     const p = ap.person, o = ap.org;
@@ -711,6 +726,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
       h += '<p class="quote"><span class="label">Evidence · ' + esc(qlabel) + "</span>“" + esc(r.exact_quote) + "”" + (who ? '<span class="who">' + (r.quote_type === "sec_filing" ? "Officer on the filing: " : r.quote_type === "fdd_filing" ? "Leader named in Item 2: " : "Speaker: ") + esc(who) + (r.speaker_is_ceo === false || r.speaker_is_ceo === "false" ? " (not the CEO)" : "") + "</span>" : "") +
         '<span class="who">' + esc([r.publication, r.published_date ? fmtDate(r.published_date) : ""].filter(Boolean).join(" · ")) + (isUrl(r.source_url) ? (r.publication || r.published_date ? " · " : "") + '<a href="' + esc(r.source_url) + '" target="_blank" rel="noopener">' + (r.quote_type === "sec_filing" ? "Open the SEC filing" : r.quote_type === "fdd_filing" ? "Open the FDD (PDF)" : "Open the article") + " ↗</a>" : "") + "</span></p>";
     }
+    h += rescueBlock(r);
     h += '<div class="why ' + esc(r.status) + '"><b>' + whyHead + ":</b>" + whyBody + "</div>";
     h += reviewBar(r);
     const oth = others(r);
