@@ -674,6 +674,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
       : (r.status === "Qualified" ? (r.quote_type === "fdd_filing" ? " Figures come from the franchisor's own disclosure document filed with Minnesota, checked against the PDF, and the company fits the ICP (private, US, 50+ employees at the franchisor, franchisor revenue of $10M–$1,000M)." : r.quote_type === "sec_filing" ? " The company filed this raise with the SEC itself, the filing is recent, and the company fits the ICP (private, US/Canada, 50+ employees, revenue of $10M–$1,000M)." : " Quote verified word for word in the article, deadline is ahead, and the company fits the ICP (private, US/Canada, 50+ employees, sourced revenue of $10M–$1,000M).") : "");
     const metaBits = [r.company_domain, r.hq_country, r.employees ? Number(r.employees).toLocaleString() + " employees" : "", r.ownership ? ownLabel(r.ownership) : ""].filter(Boolean);
     let h = '<div class="detail"><div class="dh"><div class="pills"><span class="pill ' + esc(r.status) + '">' + esc(r.status) + "</span>" + (r.audit_status === "pass" ? '<span class="pill Audit" title="' + esc(r.audit_note || "") + '">Re-verified ' + esc(fmtDate(r.audited_at)) + "</span>" : r.audit_status === "fail" ? '<span class="pill AuditBad" title="' + esc(r.audit_note || "") + '">Audit: check figures</span>' : "") + (s >= 80 && r.status === "Qualified" ? '<span class="pill Hot">Hot</span>' : "") + '<span class="pill type">' + esc(goalLabel(r.goal_type)) + "</span>" + meter(s).replace('">', '">Score ') + "</div><h2>" + esc(r.company) + '</h2><p class="meta">' + esc(metaBits.join(" · ")) + "</p></div>";
+    // Evidence sits right under the company name, so the source statement is the first thing a reviewer reads.
+    if (r.exact_quote) {
+      const qlabel = r.quote_type === "direct_quote" ? "Direct quote" : r.quote_type === "fdd_filing" ? "Franchise Disclosure Document" : r.quote_type === "sec_filing" ? "SEC filing" : "As reported by " + (r.publication || "the article");
+      const who = [r.speaker_name, r.speaker_title].filter(Boolean).join(", ");
+      h += '<p class="quote"><span class="label">Evidence · ' + esc(qlabel) + "</span>“" + esc(r.exact_quote) + "”" + (who ? '<span class="who">' + (r.quote_type === "sec_filing" ? "Officer on the filing: " : r.quote_type === "fdd_filing" ? "Leader named in Item 2: " : "Speaker: ") + esc(who) + (r.speaker_is_ceo === false || r.speaker_is_ceo === "false" ? " (not the CEO)" : "") + "</span>" : "") +
+        '<span class="who">' + esc([r.publication, r.published_date ? fmtDate(r.published_date) : ""].filter(Boolean).join(" · ")) + (isUrl(r.source_url) ? (r.publication || r.published_date ? " · " : "") + '<a href="' + esc(r.source_url) + '" target="_blank" rel="noopener">' + (r.quote_type === "sec_filing" ? "Open the SEC filing" : r.quote_type === "fdd_filing" ? "Open the FDD (PDF)" : "Open the article") + " ↗</a>" : "") + "</span></p>";
+    }
     h += '<div class="why ' + esc(r.status) + '"><b>' + whyHead + ":</b>" + whyBody + "</div>";
     h += reviewBar(r);
     const oth = others(r);
@@ -706,11 +713,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     h += finBlock(r);
     h += pnlBlock(r);
 
-    if (r.exact_quote) {
-      const qlabel = r.quote_type === "direct_quote" ? "Direct quote" : r.quote_type === "fdd_filing" ? "Franchise Disclosure Document" : r.quote_type === "sec_filing" ? "SEC filing" : "As reported by " + (r.publication || "the article");
-      const who = [r.speaker_name, r.speaker_title].filter(Boolean).join(", ");
-      h += '<p class="quote"><span class="label">Evidence · ' + esc(qlabel) + "</span>“" + esc(r.exact_quote) + "”" + (who ? '<span class="who">' + (r.quote_type === "sec_filing" ? "Officer on the filing: " : r.quote_type === "fdd_filing" ? "Leader named in Item 2: " : "Speaker: ") + esc(who) + (r.speaker_is_ceo === false || r.speaker_is_ceo === "false" ? " (not the CEO)" : "") + "</span>" : "") + "</p>";
-    }
 
     const ceo = [r.ceo_name, r.ceo_title].filter(Boolean).join(", ");
     const li = isUrl(r.ceo_linkedin) ? '<a href="' + esc(r.ceo_linkedin) + '" target="_blank" rel="noopener">Open profile ↗</a>' : "";
