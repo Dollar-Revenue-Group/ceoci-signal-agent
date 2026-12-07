@@ -732,7 +732,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
     if (r.status !== "Rejected" && r.goal_phrase) {
       const pc = pace(r);
-      h += '<div class="assets"><p class="label">Personalized assets</p><p class="fnote">Built from this signal\'s checked facts only. Review before sending.</p><div class="row"><button type="button" class="btn dl" data-asset="pptx">Download 3-slide PPT</button>' + (pc.pace_short ? '<button type="button" class="btn dl ghostdl" data-asset="png">Download image card (PNG)</button>' : '<span class="fnote">The image card needs a starting number and a deadline in the goal.</span>') + '</div>' + (pc.pace_short ? '<canvas id="card" width="1080" height="1080" aria-label="Image card preview"></canvas>' : "") + "</div>";
+      h += '<div class="assets"><p class="label">Personalized assets</p><p class="fnote">Built from this signal\'s checked facts only. Review before sending.</p><div class="row"><button type="button" class="btn dl" data-asset="pptx">Download 8-slide growth plan deck (PPT)</button>' + (pc.pace_short ? '<button type="button" class="btn dl ghostdl" data-asset="png">Download image card (PNG)</button>' : '<span class="fnote">The image card needs a starting number and a deadline in the goal.</span>') + '</div>' + (pc.pace_short ? '<canvas id="card" width="1080" height="1080" aria-label="Image card preview"></canvas>' : "") + "</div>";
     }
     const links = [];
     if (isUrl(r.source_url)) links.push('<a href="' + esc(r.source_url) + '" target="_blank" rel="noopener">' + (r.quote_type === "sec_filing" ? "Open the SEC filing" : r.quote_type === "fdd_filing" ? "Open the FDD (PDF)" : "Open the article") + ' ↗</a>');
@@ -861,7 +861,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     if (window.PptxGenJS) return Promise.resolve();
     return new Promise((ok, bad) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"; sc.onload = ok; sc.onerror = () => bad(new Error("Couldn't load the slide builder. Check your connection and try again.")); document.head.appendChild(sc); });
   }
-  // ---------- 7-slide deck (7 Dec 2026) ----------
+  // ---------- 8-slide deck (7 Dec 2026) ----------
   // Facts about CCI come only from its own site (ceocoachinginternational.com: executive-coaching, the-make-big-happen-system).
   // No client results or counts: those wait for CCI sign-off (CASE_STUDIES_APPROVED).
   const DECK = {
@@ -875,6 +875,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     G8: { act: "Turn the new money into a dated plan for hiring, product and revenue.", measure: "Spend against milestones every month, and runway left.", probs: [["The clock", "A raise starts a clock. Investors expect visible progress on a timeline."], ["Hiring fast", "New money usually means new people, faster than the company has hired before."], ["Focus", "More money invites more projects. Growth needs a few clear bets."]] },
     G9: { act: "Plan recruiting and training for every promised job, month by month.", measure: "New jobs filled against the commitment every month.", probs: [["Recruiting at volume", "Hiring that many people while running the business stretches every manager."], ["Training", "New hires need trainers, and trainers come from the team you already have."], ["The scoreboard", "A public commitment is measured. Falling behind is visible."]] },
     G10: { act: "Build franchisee recruiting, training and support that keeps pace with the projection.", measure: "Openings, closures and signed-not-open units every quarter.", probs: [["Owner support", "A franchise system grows only as fast as the franchisor can train and support new owners."], ["Signed but not open", "Signed franchisees waiting to open are growth on paper, not yet in the system."], ["Closures", "Every closed unit has to be replaced before the system grows."]] }
+  };
+  // How we fix each DECK problem with the CEO (same order as DECK.probs). Only CCI's own method: 13-week plans, monthly reviews, accountability, leadership team.
+  const FIX = {
+    G1: [["Build the manager bench into the 13-week plan: who is trained for each upcoming opening, and by when.", "13-week plan"], ["Track every site by stage in the monthly review, so a late lease shows up months before it moves the calendar.", "Monthly review"], ["Decide which opening decisions leave the CEO's desk, and who on the leadership team owns each one.", "Leadership team"]],
+    G2: [["Plan seller hiring and ramp backward from the revenue target, quarter by quarter.", "13-week plan"], ["Check pipeline against plan every month and fix a gap in the quarter it shows up, not the next one.", "Monthly review"], ["Pick the few bets that carry the number, and agree as a leadership team what to stop.", "Leadership team"]],
+    G3: [["Set the hiring pace by what managers can onboard, and track time to productivity every month.", "Monthly review"], ["Name the next managers now and move them into the role before the team outgrows the current ones.", "13-week plan"], ["Write down what has to stay true as the company grows, and hold the leadership team to it.", "Leadership team"]],
+    G4: [["Give each new market a scorecard and a local owner, reviewed every month.", "Monthly review"], ["Sequence the markets so no leader runs more than they can see, and hire local leaders before launch.", "13-week plan"], ["Decide before launch what stays fixed and what adapts in each market, then prove it in the first one.", "Leadership team"]],
+    G5: [["Name one integration owner and a 100-day plan before each deal closes.", "13-week plan"], ["List the key people in each deal and agree their role and future before close.", "Leadership team"], ["Set a rule for when the next deal can close, tied to integration milestones.", "Accountability"]],
+    G6: [["Put buyer-grade monthly reporting in place now, and review it every month.", "Monthly review"], ["Build a leadership team that runs the business without the CEO in every decision.", "Leadership team"], ["Track the few metrics that prove growth will continue, every quarter, from now until the deal.", "13-week plan"]],
+    G7: [["Sort costs into protect and cut, based on what drives next year's growth.", "Leadership team"], ["Give every saving an owner and check it in the monthly review.", "Monthly review"], ["Test pricing on purpose, one segment at a time, and measure the margin it adds.", "13-week plan"]],
+    G8: [["Turn the raise into a dated plan with milestones investors can see, reviewed every month.", "Monthly review"], ["Sequence hires against milestones, so the money funds the people who move the plan.", "13-week plan"], ["Agree on the few bets the money is for, and what the team will say no to.", "Leadership team"]],
+    G9: [["Break the commitment into monthly hiring targets with one owner, tracked against the deadline.", "Monthly review"], ["Plan trainer capacity alongside hiring, so new people are productive on schedule.", "13-week plan"], ["Report progress inside the company before anyone outside asks, and act early when hiring slips.", "Accountability"]],
+    G10: [["Size franchisee support to the projection, and add capacity before the openings arrive.", "13-week plan"], ["Track every signed unit to an opening date, and clear what is holding each one up.", "Monthly review"], ["Find out why units close and fix it across the system before adding more.", "Leadership team"]]
   };
   function buildDeck(r) {
     const pc = pace(r), F = "Montserrat", INK = "161616", ACC = "F2C94C", GREY = "5A5A55", MIST = "F2F2EF";
@@ -942,13 +955,34 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
     // 4. What gets in the way
     s = p.addSlide(); s.background = { color: "FFFFFF" };
-    label(s, "What usually gets in the way");
-    head(s, ev === "event" ? "One opening is a good sign. Repeating it on schedule is the hard part." : ev === "plan" ? "A plan with no number is easy to agree with and hard to run." : "Plans like this rarely fail on demand. They fail on the inside.", false, 1.0, 1.1, 28);
-    D.probs.forEach((pr, i) => { const x = 0.6 + i * 4.1; s.addShape(p.ShapeType.rect, { x, y: 2.5, w: 3.85, h: 3.6, fill: { color: MIST }, line: { color: MIST } }); s.addText(String(i + 1), { x: x + 0.3, y: 2.7, w: 1, h: 0.6, fontFace: F, fontSize: 28, bold: true, color: ACC }); s.addText(pr[0], { x: x + 0.3, y: 3.35, w: 3.3, h: 0.6, fontFace: F, fontSize: 20, bold: true, color: INK, valign: "top", fit: "shrink" }); s.addText(pr[1], { x: x + 0.3, y: 4.0, w: 3.3, h: 1.9, fontFace: F, fontSize: 15, color: "2A2A2A", valign: "top", fit: "shrink" }); });
+    // Same problem-first line the emails open with (PROB), so the deck and the emails tell one story.
+    const PB = PROB["G" + g] || PROB.G1;
+    label(s, "The problem we can help you fix");
+    head(s, (ev === "event" ? "One opening is a good sign. Repeating it on schedule is the hard part. " + PB.short : ev === "plan" ? "A plan with no number is easy to agree with and hard to run. " + PB.short : PB.line), false, 1.0, 1.4, 22);
+    D.probs.forEach((pr, i) => { const x = 0.6 + i * 4.1; s.addShape(p.ShapeType.rect, { x, y: 2.65, w: 3.85, h: 3.45, fill: { color: MIST }, line: { color: MIST } }); s.addText(String(i + 1), { x: x + 0.3, y: 2.8, w: 1, h: 0.6, fontFace: F, fontSize: 28, bold: true, color: ACC }); s.addText(pr[0], { x: x + 0.3, y: 3.4, w: 3.3, h: 0.6, fontFace: F, fontSize: 20, bold: true, color: INK, valign: "top", fit: "shrink" }); s.addText(pr[1], { x: x + 0.3, y: 4.05, w: 3.3, h: 1.9, fontFace: F, fontSize: 15, color: "2A2A2A", valign: "top", fit: "shrink" }); });
     s.addText("Common at this stage, from CEOs who have scaled through it. Not a judgment on " + r.company + ".", { x: 0.6, y: 6.3, w: 12, h: 0.4, fontFace: F, fontSize: 11, italic: true, color: GREY });
     foot(s);
 
-    // 5. Their plan through CCI's 4 Questions
+    // 5. How we solve it: each problem next to what we do about it with the CEO
+    s = p.addSlide(); s.background = { color: "FFFFFF" };
+    label(s, "How we solve it with you");
+    head(s, "Each problem, and what we work on together to fix it.", false, 1.0, 0.9, 28);
+    const FX = FIX["G" + g] || FIX.G1;
+    s.addText("THE PROBLEM", { x: 0.6, y: 2.0, w: 3.6, h: 0.35, fontFace: F, fontSize: 11, bold: true, color: GREY, charSpacing: 2 });
+    s.addText("WHAT WE DO ABOUT IT", { x: 4.45, y: 2.0, w: 6.0, h: 0.35, fontFace: F, fontSize: 11, bold: true, color: GREY, charSpacing: 2 });
+    s.addText("WHERE IT HAPPENS", { x: 10.6, y: 2.0, w: 2.2, h: 0.35, fontFace: F, fontSize: 11, bold: true, color: GREY, charSpacing: 2 });
+    D.probs.forEach((pr, i) => {
+      const y = 2.45 + i * 1.3, fx = FX[i] || ["", ""];
+      s.addShape(p.ShapeType.rect, { x: 0.6, y, w: 12.1, h: 1.15, fill: { color: MIST }, line: { color: MIST } });
+      s.addShape(p.ShapeType.rect, { x: 0.6, y, w: 0.1, h: 1.15, fill: { color: ACC }, line: { color: ACC } });
+      s.addText(pr[0], { x: 0.85, y, w: 3.4, h: 1.15, fontFace: F, fontSize: 17, bold: true, color: INK, valign: "middle", fit: "shrink" });
+      s.addText(fx[0], { x: 4.45, y, w: 6.0, h: 1.15, fontFace: F, fontSize: 14, color: "2A2A2A", valign: "middle", fit: "shrink" });
+      s.addText(fx[1], { x: 10.6, y, w: 2.0, h: 1.15, fontFace: F, fontSize: 13, bold: true, color: INK, valign: "middle" });
+    });
+    s.addText("Your coach works through these with you and your leadership team, and holds you to them in every session.", { x: 0.6, y: 6.4, w: 12, h: 0.35, fontFace: F, fontSize: 12, italic: true, color: GREY });
+    foot(s);
+
+    // 6. Their plan through CCI's 4 Questions
     s = p.addSlide(); s.background = { color: INK };
     label(s, "Your plan through the 4 Questions", true);
     head(s, "Four questions CEO Coaching International coaches ask about every plan.", true, 1.0, 1.0, 26);
@@ -957,7 +991,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     Q.forEach((q, i) => { const x = 0.6 + (i % 2) * 6.15, y = 2.25 + Math.floor(i / 2) * 2.2; s.addShape(p.ShapeType.rect, { x, y, w: 5.95, h: 2.0, fill: { color: "2A2A2A" }, line: { color: "2A2A2A" } }); s.addText(q[0], { x: x + 0.25, y: y + 0.15, w: 5.45, h: 0.5, fontFace: F, fontSize: 16, bold: true, color: ACC }); s.addText(q[1], { x: x + 0.25, y: y + 0.65, w: 5.45, h: 1.25, fontFace: F, fontSize: 14, color: "FFFFFF", valign: "top", fit: "shrink" }); });
     foot(s, true);
 
-    // 6. What CEO coaching is for
+    // 7. What CEO coaching is for
     s = p.addSlide(); s.background = { color: "FFFFFF" };
     label(s, "What CEO coaching is for");
     head(s, "A former CEO in your corner while you execute the plan.", false, 1.0, 1.0, 30);
@@ -966,7 +1000,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     s.addText("Source: ceocoachinginternational.com", { x: 0.6, y: 6.5, w: 12, h: 0.3, fontFace: F, fontSize: 10, color: GREY });
     foot(s);
 
-    // 7. Next step
+    // 8. Next step
     s = p.addSlide(); s.background = { color: INK };
     label(s, "Next step", true);
     head(s, "30 minutes with a former CEO who has been in your seat.", true, 1.0, 1.4, 36);
