@@ -305,8 +305,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <div>
       <p class="label">How the agent qualifies a signal</p>
       <div class="steps">
-        <div class="step"><i>1</i><b>Watch</b><span>10 trade-press and PR feeds and 36 news searches for CEO growth goals, state incentive awards, new SEC Form D capital raises and Minnesota franchise filings (FDDs), every weekday.</span></div>
-        <div class="step"><i>2</i><b>Read</b><span>Opens each source and keeps only ones under 48 months old with a numeric goal.</span></div>
+        <div class="step"><i>1</i><b>Watch</b><span>10 trade-press and PR feeds and 42 news searches for CEO growth goals, new openings and contracts, state incentive awards, new SEC Form D capital raises and Minnesota franchise filings (FDDs), every weekday.</span></div>
+        <div class="step"><i>2</i><b>Read</b><span>Opens each source and keeps only ones under 48 months old with growth evidence: a numeric goal, one opening, deal or contract, or a growth plan with no number (these two go to Review).</span></div>
         <div class="step"><i>3</i><b>AI extracts</b><span>Pulls the goal, the speaker and the exact sentence. Job cuts and one-off openings are dropped.</span></div>
         <div class="step"><i>4</i><b>Code checks</b><span>Quote must appear word for word, with the target number in it. Passed deadlines are rejected.</span></div>
         <div class="step"><i>5</i><b>Company + CEO</b><span>Web search for size, ownership, CEO and a financial snapshot, each with a link; a size or revenue figure with no source link is thrown away. Public companies, subsidiaries, banks, insurers and funds, &lt;50 staff (franchisors too), non-US/Canada and revenue outside $10M–$1,000M are out.</span></div>
@@ -637,11 +637,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
         sp("Outlets end " + (fdd.fiscal_year || ""), n(fdd.franchised_end)) + sp("Opened " + (fdd.fiscal_year || ""), n(fdd.opened)) + sp("Closed " + (fdd.fiscal_year || ""), n(fdd.closed)) + sp("Signed, not open", n(fdd.signed_not_opened)) +
         '</div>' + (r.challenge_line ? '<p class="chal">' + esc(r.challenge_line) + '</p>' : '') + (fdd.owner ? '<p class="fnote" style="color:#CFCFCA">Ownership (Item 1): ' + esc(fdd.owner) + '</p>' : '') + '</div>';
     }
+    // Evidence rule (7 Dec 2026): a single opening/deal/contract or a growth plan with no number also counts; they carry no target or deadline.
+    const evKind = /Single event \(one opening/.test(r.reasons || "") ? "event" : /Growth plan with no number/.test(r.reasons || "") ? "plan" : "";
     if (!fd && !fdd)
-    h += '<div class="goalcard"><p class="label">' + (cm ? 'Public commitment · state incentive award' : 'Stated goal') + '</p><p class="g">' + esc(r.goal_phrase) + '</p><div class="nums">' +
+    h += '<div class="goalcard"><p class="label">' + (cm ? 'Public commitment · state incentive award' : evKind === "event" ? 'Growth event · no target number' : evKind === "plan" ? 'Stated growth plan · no number' : 'Stated goal') + '</p><p class="g">' + esc(r.goal_phrase) + '</p><div class="nums">' +
       (r.baseline ? "<span>From<b>" + esc(r.baseline) + " " + esc(r.unit) + "</b></span>" : "") +
       (r.target ? "<span>" + (r.baseline ? "To" : "Target") + "<b>" + esc(r.target) + " " + esc(r.unit) + "</b></span>" : "") +
-      (r.deadline ? "<span>By<b>" + esc(r.deadline) + "</b></span>" : "<span>By<b>No deadline stated</b></span>") +
+      (r.deadline ? "<span>By<b>" + esc(r.deadline) + "</b></span>" : evKind ? "" : "<span>By<b>No deadline stated</b></span>") +
       (cm && cm.investment_label ? "<span>Investment<b>" + esc(cm.investment_label) + "</b></span>" : "") +
       (cm && cm.incentive ? "<span>Incentive<b>" + esc(cm.incentive) + "</b></span>" : "") +
       "</div>" + (r.challenge_line ? '<p class="chal">' + esc(r.challenge_line) + "</p>" : (r.math_line ? '<p class="math">' + esc(r.math_line) + "</p>" : "")) + "</div>";
@@ -974,8 +976,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     const draw = () => {
       if (!state.active) return;
       const s = Math.max(0, Math.round((Date.now() - t0) / 1000));
-      const stage = kind === "urls" ? (s < 20 ? "Opening the articles…" : s < 60 ? "AI is reading each article for a stated goal…" : "Checking quotes, looking up the company and CEO…")
-        : (s < 30 ? "Reading news feeds and searches…" : s < 120 ? "Opening new articles and pre-checking them…" : s < 300 ? "AI is reading articles for stated goals…" : "Checking quotes, reading SEC filings, looking up companies and CEOs…");
+      const stage = kind === "urls" ? (s < 20 ? "Opening the articles…" : s < 60 ? "AI is reading each article for growth evidence…" : "Checking quotes, looking up the company and CEO…")
+        : (s < 30 ? "Reading news feeds and searches…" : s < 120 ? "Opening new articles and pre-checking them…" : s < 300 ? "AI is reading articles for growth evidence…" : "Checking quotes, reading SEC filings, looking up companies and CEOs…");
       panel("run", '<div style="flex:1;min-width:0"><p class="big">' + (joined ? "A run is already in progress · " : "") + what + " · run #" + esc(runId) + '</p><p class="sub">' + dur(s) + " elapsed. " + stage + " This updates on its own.</p><div class=\"track\"><i></i></div></div>");
     };
     draw(); const tick = setInterval(draw, 1000);
@@ -997,7 +999,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
         else if (fresh.length) { state.filter = "All"; state.sel = fresh[0].id; render(); }
         const sub = fresh.length
           ? fresh.length + " new signal" + (fresh.length === 1 ? "" : "s") + ": " + q.length + " Qualified, " + rv.length + " Review, " + (fresh.length - q.length - rv.length) + " Rejected." + (q.length || rv.length ? " The first one is open below." : "")
-          : (kind === "urls" ? "No stated growth goal was found in those links." : "No new articles with a stated growth goal since the last run.");
+          : (kind === "urls" ? "No growth evidence was found in those links." : "No new articles with growth evidence since the last run.");
         panel("ok", '<div><p class="big">Run #' + esc(runId) + " finished in " + dur(secsOf(r)) + '</p><p class="sub">' + esc(sub) + '</p></div><button type="button" class="btn ghost" data-close>Close</button>');
       } else {
         panel("err", '<div><p class="big">Run #' + esc(runId) + " failed after " + dur(secsOf(r)) + "</p><p>" + esc(r.message || "No reason given.") + '</p><p class="sub">' + esc(fixFor(r.message || "")) + '</p></div><button type="button" class="btn ghost" data-close>Close</button>');
