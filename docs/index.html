@@ -608,6 +608,62 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     const cnt = limit ? '<span class="cnt">' + rawLen + " / " + limit + " characters</span>" : "";
     return '<div class="script' + (first ? " first" : "") + '"><div class="head"><p class="label">' + label + '</p><div style="display:flex;gap:10px;align-items:center">' + cnt + '<button type="button" class="copy" data-copy="' + id + '">Copy</button></div></div><p class="body" id="txt-' + id + '">' + text + "</p></div>";
   }
+  // ---------- 5 email structures (7 Dec 2026) ----------
+  // Built only from this signal's checked fields. The opening problem line changes with the goal type.
+  const PROB = {
+    G1: { s2: "your opening plans", subj: "the part of a fast opening schedule that breaks first", line: "When a company speeds up its openings, demand is rarely the problem. The manager bench, training and the site pipeline are, and they tend to crack a few openings in.", short: "It's having trained managers ready for every new location.", help: "where an opening schedule like this tends to break", q: "Who owns the opening calendar at {co} day to day: you, or someone on your team?", slip: "Plans like this rarely slip because of demand. They slip because one late opening pushes back the next two." },
+    G2: { s2: "your revenue goal", subj: "the part of fast revenue growth that breaks first", line: "When revenue has to grow fast, the product is rarely the problem. The sales engine is: hiring sellers fast enough, ramping them, and keeping the pipeline full every quarter.", short: "It's building a sales engine that keeps the pipeline full every quarter.", help: "where a revenue plan like this tends to break", q: "Who owns the revenue number at {co} week to week: you, or a sales leader?", slip: "Plans like this rarely miss in one bad quarter. They miss because each quarter's shortfall quietly rolls into the next." },
+    G3: { s2: "your hiring plan", subj: "the part of fast hiring that breaks first", line: "When a team has to grow fast, finding people is rarely the hardest part. Onboarding them, promoting managers early enough and keeping the culture intact are.", short: "It's onboarding people and growing managers as fast as you hire.", help: "where a hiring plan like this tends to break", q: "Who owns hiring at {co} day to day: you, or a people leader?", slip: "Plans like this rarely slip because nobody applies. They slip because managers can't onboard people as fast as recruiting brings them in." },
+    G4: { s2: "your expansion plans", subj: "the part of new-market expansion that breaks first", line: "Entering new markets rarely fails on demand. It fails on running teams you can't see every day, and on leaders stretched across too many places.", short: "It's running teams in places you can't be every week.", help: "where an expansion like this tends to break", q: "Who runs the new markets at {co} day to day: you, or a regional leader?", slip: "Expansion plans rarely slip because of the market. They slip because the first new region takes longer to stand on its own than planned." },
+    G5: { s2: "your acquisition plans", subj: "the part of an acquisition plan that breaks first", line: "Buying companies is the easy part of an acquisition plan. Integrating them, keeping their people and making the numbers add up is where most plans slow down.", short: "It's integrating each deal before the next one closes.", help: "where an acquisition plan like this tends to break", q: "Who runs integration after each deal at {co}: you, or a dedicated leader?", slip: "Acquisition plans rarely slip for lack of targets. They slip because integration of the last deal isn't finished when the next one closes." },
+    G6: { s2: "your exit plans", subj: "what decides an exit two years early", line: "An exit or IPO goal is usually decided two or three years before the deal: by how clean the numbers, the leadership team and the growth story look by then.", short: "It's getting the numbers and the team exit-ready years ahead.", help: "what buyers will look at first", q: "Who is getting {co} ready for the exit day to day: you, or your CFO?", slip: "Exit plans rarely fail on the deal itself. They fail on the two years before it." },
+    G7: { s2: "your margin goal", subj: "raising margins without slowing growth", line: "Raising margins while still growing is hard because the cuts that help this year often slow next year's growth.", short: "It's raising margins without slowing next year's growth.", help: "how other CEOs balanced margin and growth", q: "Who owns the margin plan at {co}: you, or your CFO?", slip: "Margin plans rarely fail on one decision. They fail on small costs that come back a quarter later." },
+    G8: { s2: "your raise", subj: "the clock that starts after a raise", line: "A fresh raise starts a clock. The money is in, and the hard part is turning it into hiring, product and revenue on the timeline investors expect.", short: "It's turning new money into hiring and revenue on the timeline investors expect.", help: "how other CEOs turned a raise into a plan", q: "Who owns the plan for the new money at {co}: you, or someone on your team?", slip: "" },
+    G9: { s2: "your hiring commitment", subj: "the hard part of a public jobs commitment", line: "A public jobs commitment is a hiring plan with a deadline and a scoreboard. The hard part is recruiting and training that many people while the business keeps running.", short: "It's hiring and training that many people while the business keeps running.", help: "where a hiring commitment like this tends to break", q: "Who owns the hiring plan behind the commitment at {co}: you, or a people leader?", slip: "Commitments like this rarely slip because of the money. They slip because hiring falls behind by a few people every month." },
+    G10: { s2: "your franchise growth", subj: "what limits how fast a franchise system grows", line: "A franchise system grows only as fast as the franchisor can find, train and support new owners. Projections usually slip when support gets stretched thin.", short: "It's supporting new owners well enough that each opening sticks.", help: "where franchise growth like this tends to break", q: "Who owns franchise development and support at {co}: you, or someone on your team?", slip: "Projections like this rarely slip for lack of signed owners. They slip because openings wait on training and support." }
+  };
+  function buildEmails(r) {
+    const pc = pace(r), fd = pc.form_d, fdd = pc.fdd;
+    const g = (String(r.goal_type || "").match(/^G(\d+)/) || [])[1];
+    const P = PROB["G" + g] || PROB.G1;
+    const co = String(r.company || "").trim(), first = r.ceo_name ? String(r.ceo_name).trim().split(/\s+/)[0] : "[First name]";
+    const pub = r.publication || "a recent article", phrase = String(r.goal_phrase || "").trim();
+    const ev = /Single event \(one opening/.test(r.reasons || "") ? "event" : /Growth plan with no number/.test(r.reasons || "") ? "plan" : "";
+    const lastWord = s => String(s || "").toLowerCase().trim().split(/\s+/).pop();
+    const ceoSpoke = r.speaker_is_ceo === true || r.speaker_is_ceo === "true";
+    const isCeo = ceoSpoke && r.ceo_name && lastWord(r.ceo_name) === lastWord(r.speaker_name);
+    const mm = x => x >= 1e9 ? "$" + (Math.round(x / 1e8) / 10) + "B" : "$" + (Math.round(x / 1e5) / 10) + "M";
+    const mon = d => { const t = Date.parse(d); return t ? new Date(t).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }) : ""; };
+    // What the source says, in one clause.
+    let said, saidShort;
+    if (fd) { said = co + "'s SEC Form D filing" + (fd.filed ? " from " + mon(fd.filed) : "") + " shows " + mm(fd.sold) + " raised"; saidShort = co + " just raised " + mm(fd.sold); }
+    else if (fdd && fdd.projected != null) { said = co + "'s latest franchise disclosure document projects " + Number(fdd.projected).toLocaleString() + " new franchised outlets for " + fdd.next_year; saidShort = said; }
+    else if (/^9$/.test(g)) { said = co + " has committed to " + phrase.replace(/^commit(s|ted)? to /, ""); saidShort = said; }
+    else if (ev === "event") { said = co + " " + phrase; saidShort = said; }
+    else if (isCeo) { said = "you plan to " + phrase; saidShort = said; }
+    else { said = co + " plans to " + phrase; saidShort = said; }
+    const evidence = fd || fdd ? "I saw that " + said + "." : (isCeo ? "In " + pub + ", you said you plan to " + phrase + "." : "I read in " + pub + " that " + said + ".");
+    const ps = String(pc.pace_short || "").trim();
+    const paceLine = ps ? (/^a new/.test(ps) ? "That's " + ps + "." : "That's about " + ps + ".") : "";
+    const P1 = s => s.charAt(0).toUpperCase() + s.slice(1);
+    const nm = new Date(); nm.setMonth(nm.getMonth() + 1);
+    const nextMonth = nm.toLocaleDateString("en-US", { month: "long" });
+    const evLine = ev === "event" ? "One opening is a good sign. Doing it again and again on schedule is the harder part: it needs a repeatable playbook, not heroics." : ev === "plan" ? "A growth plan without a number is easy to agree with and hard to run: without a target and a date, the team can't tell if it's on pace." : P.line;
+    const out = [];
+    // 1. Problem first, then their evidence, then the offer.
+    out.push({ label: "Email 1 · Problem first", subject: P.subj, body: "Hi " + first + ",\n\n" + evLine + "\n\n" + evidence + (paceLine ? " " + paceLine : "") + "\n\nOur coaches are former CEOs who have been through this. If it's useful, one of them can spend 30 minutes with you on " + P.help + "." });
+    // 2. Their evidence first.
+    out.push({ label: "Email 2 · Their news first", subject: fd ? "your " + mm(fd.sold) + " raise" : fdd ? "your " + fdd.next_year + " franchise projection" : ev === "event" ? "your latest opening" : P.s2, body: "Hi " + first + ",\n\n" + (fd || fdd ? P1(said) + "." : (isCeo ? "Saw your comments in " + pub + ": you plan to " + phrase + "." : "Saw the " + pub + " piece: " + said + ".")) + (paceLine ? " " + paceLine : "") + "\n\nUsually the hard part isn't the plan itself. " + P.short + "\n\nHappy to share how other CEOs handled it, if that's helpful." });
+    // 3. One question.
+    out.push({ label: "Email 3 · One question", subject: "quick question", body: "Hi " + first + ",\n\n" + P.q.replace("{co}", co) + "\n\nI ask because " + (fd || fdd ? said : (isCeo ? "you told " + pub + " you plan to " + phrase : pub + " reported that " + said)) + "." + (paceLine ? " " + paceLine : "") + "\n\nIf it's still mostly on your desk, a former CEO who has scaled through this could help you hand it off well." });
+    // 4. Short.
+    out.push({ label: "Email 4 · Short", subject: co, body: first + ", " + (fd || fdd ? "saw that " + saidShort : (isCeo ? "saw in " + pub + " that you plan to " + phrase : "saw in " + pub + " that " + said)) + "." + (paceLine ? " " + paceLine : "") + "\n\nI work with former CEOs who have scaled companies through exactly that.\n\nOpen to a 30-minute conversation in " + nextMonth + "?" });
+    // 5. The math as a challenge (only when there is a pace to show).
+    // Uses the agent's checked challenge line when there is one (it can include their own hiring history), else the pace.
+    const mathTxt = String(r.challenge_line || "").trim() || (ps ? P1(ps) + ", with no slow months." : "");
+    if (mathTxt) out.push({ label: "Email 5 · The math", subject: fd ? "after the " + mm(fd.sold) + " raise" : fdd ? "your " + fdd.next_year + " projection, in one number" : ps || P.subj, body: "Hi " + first + ",\n\n" + (fd || fdd ? "" : "Ran the numbers on the goal " + (isCeo ? "you shared in " : co + " shared in ") + pub + ". ") + mathTxt + (P.slip ? "\n\n" + P.slip : "") + "\n\n" + (fd ? "I put together a 3-slide breakdown of what the raise needs to turn into. Want me to send it?" : fdd ? "I put together a 3-slide breakdown of what the projection needs. Want me to send it?" : "I put together a 3-slide breakdown of the pace your goal needs. Want me to send it?") });
+    return out;
+  }
   function renderDetail() {
     const r = state.rows.find(x => String(x.id) === String(state.sel));
     if (!r) { $("detail").innerHTML = '<p class="empty">Select a signal to see the CEO\'s goal, the evidence and the outreach copy.</p>'; return; }
@@ -664,7 +720,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
     if (r.status !== "Rejected" && (r.email_body || r.linkedin_note)) {
       if (r.claims_held) h += '<p class="fnote">A client case-study line was taken out of this copy: CCI has not signed off on case-study claims yet.</p>';
-      if (r.email_body) h += script("mail", "Email 1", "<b>Subject: " + esc(r.email_subject) + "</b>\n\n" + esc(r.email_body), true);
+      const mails = r.goal_phrase ? buildEmails(r) : [];
+      if (mails.length) mails.forEach((m, i) => { h += script("mail" + i, m.label, "<b>Subject: " + esc(m.subject) + "</b>\n\n" + esc(m.body), i === 0); });
+      else if (r.email_body) h += script("mail", "Email 1", "<b>Subject: " + esc(r.email_subject) + "</b>\n\n" + esc(r.email_body), true);
       if (r.linkedin_note) h += script("note", "LinkedIn connection note", esc(r.linkedin_note), false, 300, String(r.linkedin_note).length);
       if (r.linkedin_dm) h += script("dm", "LinkedIn DM after they connect", esc(r.linkedin_dm));
     } else if (r.status === "Rejected") h += '<p class="why">No outreach is written for rejected signals.</p>';
