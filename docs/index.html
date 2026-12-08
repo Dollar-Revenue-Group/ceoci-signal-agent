@@ -138,6 +138,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .rescue .evl{margin:0;padding-left:18px;font-size:13px}
 .cdata{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;display:grid;gap:8px}
 .cdata .aph{font-size:14px}
+.seq{display:grid;gap:14px}.seqstep{display:grid;gap:8px}.seqhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.seqhead b{font-size:14px}.seqhead span{font-size:12px;color:var(--muted)}.seqhead .vars{margin-left:auto;display:flex;gap:4px}.seqhead .vars button{width:30px;height:28px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:700;cursor:pointer}.seqhead .vars button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .script{border-radius:var(--r);padding:16px 18px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--line)}
 .script.first{border:2px solid var(--ink)}
 .script .head{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -663,7 +664,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     const cnt = limit ? '<span class="cnt">' + rawLen + " / " + limit + " characters</span>" : "";
     return '<div class="script' + (first ? " first" : "") + '"><div class="head"><p class="label">' + label + '</p><div style="display:flex;gap:10px;align-items:center">' + cnt + '<button type="button" class="copy" data-copy="' + id + '">Copy</button></div></div><p class="body" id="txt-' + id + '">' + text + "</p></div>";
   }
-  // ---------- 5 email structures (7 Dec 2026) ----------
+  // ---------- Email sequence (9 Dec 2026): 1. Email, 2. Follow-up, 3. Reply; 5 variations each ----------
   // Built only from this signal's checked fields. The opening problem line changes with the goal type.
   const PROB = {
     G1: { s2: "your opening plans", subj: "the part of a fast opening schedule that breaks first", line: "When a company speeds up its openings, demand is rarely the problem. The manager bench, training and the site pipeline are, and they tend to crack a few openings in.", short: "It's having trained managers ready for every new location.", help: "where an opening schedule like this tends to break", q: "Who owns the opening calendar at {co} day to day: you, or someone on your team?", slip: "Plans like this rarely slip because of demand. They slip because one late opening pushes back the next two." },
@@ -706,18 +707,38 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     const evLine = ev === "event" ? "One opening is a good sign. Doing it again and again on schedule is the harder part: it needs a repeatable playbook, not heroics." : ev === "plan" ? "A growth plan without a number is easy to agree with and hard to run: without a target and a date, the team can't tell if it's on pace." : P.line;
     const out = [];
     // 1. Problem first, then their evidence, then the offer.
-    out.push({ label: "Email 1 · Problem first", subject: P.subj, body: "Hi " + first + ",\n\n" + evLine + "\n\n" + evidence + (paceLine ? " " + paceLine : "") + "\n\nOur coaches are former CEOs who have been through this. If it's useful, one of them can spend 30 minutes with you on " + P.help + "." });
+    out.push({ label: "Problem first", subject: P.subj, body: "Hi " + first + ",\n\n" + evLine + "\n\n" + evidence + (paceLine ? " " + paceLine : "") + "\n\nOur coaches are former CEOs who have been through this. If it's useful, one of them can spend 30 minutes with you on " + P.help + "." });
     // 2. Their evidence first.
-    out.push({ label: "Email 2 · Their news first", subject: fd ? "your " + mm(fd.sold) + " raise" : fdd ? "your " + fdd.next_year + " franchise projection" : ev === "event" ? "your latest opening" : P.s2, body: "Hi " + first + ",\n\n" + (fd || fdd ? P1(said) + "." : (isCeo ? "Saw your comments in " + pub + ": you plan to " + phrase + "." : "Saw the " + pub + " piece: " + said + ".")) + (paceLine ? " " + paceLine : "") + "\n\nUsually the hard part isn't the plan itself. " + P.short + "\n\nHappy to share how other CEOs handled it, if that's helpful." });
+    out.push({ label: "Their news first", subject: fd ? "your " + mm(fd.sold) + " raise" : fdd ? "your " + fdd.next_year + " franchise projection" : ev === "event" ? "your latest opening" : P.s2, body: "Hi " + first + ",\n\n" + (fd || fdd ? P1(said) + "." : (isCeo ? "Saw your comments in " + pub + ": you plan to " + phrase + "." : "Saw the " + pub + " piece: " + said + ".")) + (paceLine ? " " + paceLine : "") + "\n\nUsually the hard part isn't the plan itself. " + P.short + "\n\nHappy to share how other CEOs handled it, if that's helpful." });
     // 3. One question.
-    out.push({ label: "Email 3 · One question", subject: "quick question", body: "Hi " + first + ",\n\n" + P.q.replace("{co}", co) + "\n\nI ask because " + (fd || fdd ? said : (isCeo ? "you told " + pub + " you plan to " + phrase : pub + " reported that " + said)) + "." + (paceLine ? " " + paceLine : "") + "\n\nIf it's still mostly on your desk, a former CEO who has scaled through this could help you hand it off well." });
+    out.push({ label: "One question", subject: "quick question", body: "Hi " + first + ",\n\n" + P.q.replace("{co}", co) + "\n\nI ask because " + (fd || fdd ? said : (isCeo ? "you told " + pub + " you plan to " + phrase : pub + " reported that " + said)) + "." + (paceLine ? " " + paceLine : "") + "\n\nIf it's still mostly on your desk, a former CEO who has scaled through this could help you hand it off well." });
     // 4. Short.
-    out.push({ label: "Email 4 · Short", subject: co, body: first + ", " + (fd || fdd ? "saw that " + saidShort : (isCeo ? "saw in " + pub + " that you plan to " + phrase : "saw in " + pub + " that " + said)) + "." + (paceLine ? " " + paceLine : "") + "\n\nI work with former CEOs who have scaled companies through exactly that.\n\nOpen to a 30-minute conversation in " + nextMonth + "?" });
+    out.push({ label: "Short", subject: co, body: first + ", " + (fd || fdd ? "saw that " + saidShort : (isCeo ? "saw in " + pub + " that you plan to " + phrase : "saw in " + pub + " that " + said)) + "." + (paceLine ? " " + paceLine : "") + "\n\nI work with former CEOs who have scaled companies through exactly that.\n\nOpen to a 30-minute conversation in " + nextMonth + "?" });
     // 5. The math as a challenge (only when there is a pace to show).
     // Uses the agent's checked challenge line when there is one (it can include their own hiring history), else the pace.
     const mathTxt = String(r.challenge_line || "").trim() || (ps ? P1(ps) + ", with no slow months." : "");
-    if (mathTxt) out.push({ label: "Email 5 · The math", subject: fd ? "after the " + mm(fd.sold) + " raise" : fdd ? "your " + fdd.next_year + " projection, in one number" : ps || P.subj, body: "Hi " + first + ",\n\n" + (fd || fdd ? "" : "Ran the numbers on the goal " + (isCeo ? "you shared in " : co + " shared in ") + pub + ". ") + mathTxt + (P.slip ? "\n\n" + P.slip : "") + "\n\n" + (fd ? "I put together a 3-slide breakdown of what the raise needs to turn into. Want me to send it?" : fdd ? "I put together a 3-slide breakdown of what the projection needs. Want me to send it?" : "I put together a 3-slide breakdown of the pace your goal needs. Want me to send it?") });
-    return out;
+    if (mathTxt) out.push({ label: "The math", subject: fd ? "after the " + mm(fd.sold) + " raise" : fdd ? "your " + fdd.next_year + " projection, in one number" : ps || P.subj, body: "Hi " + first + ",\n\n" + (fd || fdd ? "" : "Ran the numbers on the goal " + (isCeo ? "you shared in " : co + " shared in ") + pub + ". ") + mathTxt + (P.slip ? "\n\n" + P.slip : "") + "\n\n" + (fd ? "I put together a 3-slide breakdown of what the raise needs to turn into. Want me to send it?" : fdd ? "I put together a 3-slide breakdown of what the projection needs. Want me to send it?" : "I put together a 3-slide breakdown of the pace your goal needs. Want me to send it?") });
+    const fx = (FIX["G" + g] || FIX.G1);
+    // Fifth first email when there is no pace to show: the plan.
+    if (out.length < 5) out.push({ label: "The plan", subject: "a plan for " + P.s2, body: "Hi " + first + ",\n\n" + evidence + "\n\nOne thing CEOs in your spot usually put in place early: " + fx[0][0].charAt(0).toLowerCase() + fx[0][0].slice(1) + "\n\nOur coaches are former CEOs who have run plans like this. Worth 30 minutes in " + nextMonth + "?" });
+    const topic = P.s2, ask = "Worth 30 minutes in " + nextMonth + "?";
+    // 2. Follow-up: a new email a few days later that adds something new.
+    const follow = [
+      { label: "Where it breaks", subject: "one more thought on " + topic, body: "Hi " + first + ",\n\nFollowing up on my note about " + topic + ".\n\n" + (P.slip || P.line) + "\n\nThat's the part our coaches help with most. " + ask },
+      { label: "Three fixes", subject: "3 things that keep " + topic + " on track", body: "Hi " + first + ",\n\nThree things CEOs in your position usually put in place:\n\n1. " + fx[0][0] + "\n2. " + fx[1][0] + "\n3. " + fx[2][0] + "\n\nHappy to walk through how they'd work at " + co + ". " + ask },
+      { label: "The deck", subject: "a short growth plan for " + co, body: "Hi " + first + ",\n\nI put together a short deck on " + topic + ": what it needs, where plans like it usually slip, and how to keep it on pace.\n\nWant me to send it over? No call needed." },
+      { label: "The question", subject: "who owns it at " + co, body: "Hi " + first + ",\n\nOne question since my last note: " + P.q.replace("{co}", co).replace(/^./, c => c.toLowerCase()) + "\n\nIf the answer is still \"me\", that's usually where a former CEO as a coach helps most." },
+      { label: "Short nudge", subject: "still on your list?", body: first + ", is " + topic + " still a priority for " + nextMonth + "?\n\nIf it is, a 30-minute call with one of our former-CEO coaches could save you a few months." }
+    ];
+    // 3. Reply: a short reply in the same thread as the first email, about a week later.
+    const reply = [
+      { label: "Close the loop", body: "Hi " + first + ",\n\nI haven't heard back, so I'll assume the timing isn't right. If that changes for " + topic + ", just reply \"later\" and I'll check back next quarter." },
+      { label: "Right person", body: "Hi " + first + ",\n\nIs someone else at " + co + " closer to " + topic + "? Happy to reach out to them instead." },
+      { label: "Yes or no", body: first + ", quick yes or no: would an outside view on " + topic + " be useful this quarter?" },
+      { label: "Last offer", body: "Hi " + first + ",\n\nLast note from me. I can still send the short deck on " + topic + " if it's useful, no call needed. Just reply \"send\"." },
+      { label: "Bump", body: first + ", bumping this to the top of your inbox. " + ask }
+    ];
+    return { email: out.slice(0, 5), follow, reply };
   }
   function renderDetail() {
     const r = state.rows.find(x => String(x.id) === String(state.sel));
@@ -788,8 +809,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
     if (r.status !== "Rejected" && (r.email_body || r.linkedin_note)) {
       if (r.claims_held) h += '<p class="fnote">A client case-study line was taken out of this copy: CCI has not signed off on case-study claims yet.</p>';
-      const mails = r.goal_phrase ? buildEmails(r) : [];
-      if (mails.length) mails.forEach((m, i) => { h += script("mail" + i, m.label, "<b>Subject: " + esc(m.subject) + "</b>\n\n" + esc(m.body), i === 0); });
+      const sq = r.goal_phrase ? buildEmails(r) : null;
+      if (sq) {
+        const steps = [["email", "Step 1 · Email", "Day 1, new thread"], ["follow", "Step 2 · Follow-up", "Day 3–4, new email"], ["reply", "Step 3 · Reply", "Day 7–8, reply in the Step 1 thread"]];
+        h += '<div class="seq"><p class="label">Email sequence · 3 steps, 5 variations each</p>';
+        steps.forEach(([k, t, when], si) => {
+          const sel = (state.seqVar && state.seqVar[k]) || 0;
+          h += '<div class="seqstep"><div class="seqhead"><b>' + t + '</b><span>' + when + '</span><div class="vars">' + sq[k].map((m, i) => '<button type="button" data-var="' + k + ":" + i + '" aria-pressed="' + (i === sel) + '" title="' + esc(m.label) + '">' + "ABCDE"[i] + "</button>").join("") + "</div></div>";
+          sq[k].forEach((m, i) => {
+            const subj = k === "reply" ? "Re: " + (sq.email[(state.seqVar && state.seqVar.email) || 0] || sq.email[0]).subject : m.subject;
+            h += '<div class="seqvar" data-step="' + k + '" data-i="' + i + '"' + (i === sel ? "" : " hidden") + ">" + script("seq-" + k + i, "Variation " + "ABCDE"[i] + " · " + m.label, "<b>Subject: " + esc(subj) + "</b>\n\n" + esc(m.body), si === 0) + "</div>";
+          });
+          h += "</div>";
+        });
+        h += "</div>";
+      }
       else if (r.email_body) h += script("mail", "Email 1", "<b>Subject: " + esc(r.email_subject) + "</b>\n\n" + esc(r.email_body), true);
       if (r.linkedin_note) h += script("note", "LinkedIn connection note", esc(r.linkedin_note), false, 300, String(r.linkedin_note).length);
       if (r.linkedin_dm) h += script("dm", "LinkedIn DM after they connect", esc(r.linkedin_dm));
@@ -1126,6 +1160,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     }
     const rc = e.target.closest("[data-recheck]");
     if (rc) { if (!state.active) startRun(rc.dataset.recheck); return; }
+    const vb = e.target.closest("[data-var]");
+    if (vb) { const [k, i] = vb.dataset.var.split(":"); state.seqVar = Object.assign({}, state.seqVar, { [k]: Number(i) }); const y = window.scrollY; renderDetail(); window.scrollTo(0, y); return; }
     const cp = e.target.closest("[data-copy]");
     if (cp) {
       const el = $("txt-" + cp.dataset.copy); const text = el ? el.innerText : "";
