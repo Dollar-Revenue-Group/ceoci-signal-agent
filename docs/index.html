@@ -315,11 +315,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
       <p class="label">How the agent qualifies a signal</p>
       <div class="steps">
         <div class="step"><i>1</i><b>Watch</b><span>10 trade-press and PR feeds and 42 news searches for CEO growth goals, new openings and contracts, state incentive awards, new SEC Form D capital raises and Minnesota franchise filings (FDDs), every weekday.</span></div>
-        <div class="step"><i>2</i><b>Read</b><span>Opens each source and keeps only ones under 48 months old with growth evidence: a numeric goal, one opening, deal or contract, or a growth plan with no number (these two go to Review).</span></div>
+        <div class="step"><i>2</i><b>Read</b><span>Opens each source and keeps only ones under 48 months old with growth evidence: a numeric goal, one opening, deal or contract, or a growth plan with no number (these two get half the growth credit).</span></div>
         <div class="step"><i>3</i><b>AI extracts</b><span>Pulls the goal, the speaker and the exact sentence. Job cuts and one-off openings are dropped.</span></div>
         <div class="step"><i>4</i><b>Code checks</b><span>Quote must appear word for word, with the target number in it. Passed deadlines are rejected.</span></div>
         <div class="step"><i>5</i><b>Company + CEO</b><span>Web search for size, ownership, CEO and a financial snapshot, each with a link; a size or revenue figure with no source link is thrown away. Public companies, subsidiaries, banks, insurers and funds, &lt;50 staff (franchisors too), non-US/Canada and revenue outside $10M–$1,000M are out.</span></div>
-        <div class="step"><i>6</i><b>Score + write</b><span>Qualified at 60+, and only when an article or statement clearly says the company is growing. A filing alone (Form D raise, FDD projection) goes to Review; every Qualified lead is re-checked daily. Challenge-style copy, a 3-slide PPT and an image card are built from checked facts only.</span></div>
+        <div class="step"><i>6</i><b>Score + write</b><span>Every lead gets a criteria match: revenue, 50+ staff, independent US/Canada, growth evidence and a CEO confirmed in the contact database, 20% each. Qualified needs a 90%+ match and a score of 60+ (capped at 100); every lead is re-checked hourly. A 3-step email sequence, an 8-slide PPT and an image card are built from checked facts only.</span></div>
       </div>
     </div>
     <div class="setup">
@@ -330,7 +330,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
         <li><b>Jobs + investment</b> signals come from state incentive awards (grants, tax credits): the company publicly committed to a number of new jobs and dollars invested, usually by a set year, and many awards pay out only for jobs actually created.</li>
         <li>The agent also runs on its own every weekday (US Eastern): <b>6:00 AM</b> news and state awards, <b>6:30 AM</b> SEC Form D, <b>7:15 AM</b> franchise FDDs, <b>7:45 AM</b> audited P&amp;L, <b>8:00 AM</b> clean-up. The accuracy audit runs <b>Mondays at 9:00 AM</b>. Those runs add signals here but don't show in the run status.</li>
         <li><b>Review</b> means a person must check one thing first; the reason is listed on the signal. An employee count with no source counts as unknown, so it goes to Review.</li>
-        <li><b>Rules updated 4 Dec 2026:</b> revenue up to $1,000M (was $200M), sources up to 48 months old (was 12 months), franchisors with under 50 staff rejected, and no client case studies in the copy until CCI signs them off. Signals found before then were scored with the old rules and are not re-scored; use <b>Check article links</b> to score a news article again.</li>
+        <li><b>Every hour:</b> contact data is looked up at :20, Review leads are re-checked for more growth evidence at :40, and every lead's criteria match and status are updated at :55.</li>
         <li>Some sites block automated reading. Those signals are checked against the news snippet only, so open the article before sending.</li>
         <li>Each run uses OpenAI credit. A full news scan takes about 3–10 minutes.</li>
       </ul>
@@ -461,6 +461,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   const BASIS = { audited_fdd: "Audited, in the company's FDD", fdd_filing: "From the company's FDD", sec_filing: "SEC Form D (filed by the company)", company_stated: "Company-stated", press_reported: "Reported in press", third_party_estimate: "Third-party estimate" };
   function hostName(u) { const m = String(u || "").match(/^https?:\/\/([^\/?#]+)/i); return m ? m[1].replace(/^www\./, "") : u; }
   const srcLink = (u, label) => isUrl(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(label || hostName(u)) + " ↗</a>" : "";
+  // Dollars (not millions) to $X.XM or $X.XB, e.g. Form D amounts raised.
+  function mm(x) { return x >= 1e9 ? "$" + (Math.round(x / 1e8) / 10) + "B" : "$" + (Math.round(x / 1e5) / 10) + "M"; }
   function money(x) { return x >= 1000 ? "$" + (Math.round(x / 100) / 10) + "B" : x < 10 ? "$" + (Math.round(x * 10) / 10) + "M" : "$" + Math.round(x) + "M"; }
   function finBlock(r) {
     const f = fin(r);
@@ -688,7 +690,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     const lastWord = s => String(s || "").toLowerCase().trim().split(/\s+/).pop();
     const ceoSpoke = r.speaker_is_ceo === true || r.speaker_is_ceo === "true";
     const isCeo = ceoSpoke && r.ceo_name && lastWord(r.ceo_name) === lastWord(r.speaker_name);
-    const mm = x => x >= 1e9 ? "$" + (Math.round(x / 1e8) / 10) + "B" : "$" + (Math.round(x / 1e5) / 10) + "M";
     const mon = d => { const t = Date.parse(d); return t ? new Date(t).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }) : ""; };
     // What the source says, in one clause.
     let said, saidShort;
@@ -717,7 +718,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     // 5. The math as a challenge (only when there is a pace to show).
     // Uses the agent's checked challenge line when there is one (it can include their own hiring history), else the pace.
     const mathTxt = String(r.challenge_line || "").trim() || (ps ? P1(ps) + ", with no slow months." : "");
-    if (mathTxt) out.push({ label: "The math", subject: fd ? "after the " + mm(fd.sold) + " raise" : fdd ? "your " + fdd.next_year + " projection, in one number" : ps || P.subj, body: "Hi " + first + ",\n\n" + (fd || fdd ? "" : "Ran the numbers on the goal " + (isCeo ? "you shared in " : co + " shared in ") + pub + ". ") + mathTxt + (P.slip ? "\n\n" + P.slip : "") + "\n\n" + (fd ? "I put together a 3-slide breakdown of what the raise needs to turn into. Want me to send it?" : fdd ? "I put together a 3-slide breakdown of what the projection needs. Want me to send it?" : "I put together a 3-slide breakdown of the pace your goal needs. Want me to send it?") });
+    if (mathTxt) out.push({ label: "The math", subject: fd ? "after the " + mm(fd.sold) + " raise" : fdd ? "your " + fdd.next_year + " projection, in one number" : ps || P.subj, body: "Hi " + first + ",\n\n" + (fd || fdd ? "" : "Ran the numbers on the goal " + (isCeo ? "you shared in " : co + " shared in ") + pub + ". ") + mathTxt + (P.slip ? "\n\n" + P.slip : "") + "\n\n" + (fd ? "I put together a short breakdown of what the raise needs to turn into. Want me to send it?" : fdd ? "I put together a short breakdown of what the projection needs. Want me to send it?" : "I put together a short breakdown of the pace your goal needs. Want me to send it?") });
     const fx = (FIX["G" + g] || FIX.G1);
     // Fifth first email when there is no pace to show: the plan.
     if (out.length < 5) out.push({ label: "The plan", subject: "a plan for " + P.s2, body: "Hi " + first + ",\n\n" + evidence + "\n\nOne thing CEOs in your spot usually put in place early: " + fx[0][0].charAt(0).toLowerCase() + fx[0][0].slice(1) + "\n\nOur coaches are former CEOs who have run plans like this. Worth 30 minutes in " + nextMonth + "?" });
@@ -766,7 +767,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
     const fd = (pace(r) || {}).form_d;
     if (fd) {
-      const mm = x => x >= 1e9 ? "$" + (Math.round(x / 1e8) / 10) + "B" : "$" + (Math.round(x / 1e5) / 10) + "M";
       h += '<div class="goalcard"><p class="label">Capital raise · SEC Form D</p><p class="g">' + esc(mm(fd.sold)) + ' raised' + (fd.offered ? ' of ' + esc(mm(fd.offered)) + ' offered' : '') + '</p><div class="nums"><span>Filed<b>' + esc(fmtDate(fd.filed)) + '</b></span>' + (fd.first_sale ? '<span>First sale<b>' + esc(fmtDate(fd.first_sale)) + '</b></span>' : '') + (fd.investors ? '<span>Investors<b>' + esc(fd.investors) + '</b></span>' : '') + '<span>Industry<b>' + esc(fd.industry || "") + '</b></span></div>' + (r.challenge_line ? '<p class="chal">' + esc(r.challenge_line) + '</p>' : '') + (fd.people ? '<p class="fnote" style="color:#CFCFCA">Officers on the filing: ' + esc(fd.people) + '</p>' : '') + '</div>';
     }
     const cm = (pace(r) || {}).commitment;
@@ -910,7 +910,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   const proofFor = r => { const m = String(r.goal_type || "").match(/^G(\d+)/); return PROOF[m ? "G" + m[1] : "G2"] || PROOF.G2 || PROOF_PENDING; };
   function shortGoal(r) {
     const fd = (pace(r) || {}).form_d;
-    if (fd && fd.sold) return "$" + (Math.round(fd.sold / 1e5) / 10) + "M raised" + (fd.first_sale ? ", " + fmtDate(fd.first_sale) : "");
+    if (fd && fd.sold) return mm(fd.sold) + " raised" + (fd.first_sale ? ", " + fmtDate(fd.first_sale) : "");
     const fdq = (pace(r) || {}).fdd;
     if (fdq && fdq.projected) return Number(fdq.projected).toLocaleString() + " new outlets projected for " + fdq.next_year;
     const cm = (pace(r) || {}).commitment;
@@ -1029,7 +1029,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     const boxes = [];
     const fdx = pc.form_d;
     if (fdx) {
-      boxes.push(["Raised", "$" + (Math.round(fdx.sold / 1e5) / 10) + "M"]);
+      boxes.push(["Raised", mm(fdx.sold)]);
       if (fdx.first_sale) { boxes.push(["First sale", fmtDate(fdx.first_sale)]); const mo = Math.max(0, Math.round((Date.now() - Date.parse(fdx.first_sale)) / (30.44 * 864e5))); boxes.push(["Months since", String(mo)]); }
       if (fdx.investors) boxes.push(["Investors", String(fdx.investors)]);
     }
